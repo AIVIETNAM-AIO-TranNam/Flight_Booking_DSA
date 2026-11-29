@@ -11,6 +11,29 @@ class BookingEngineModule:
     def __init__(self):
         self.booking_queue = Queue()
         self.waitlist_pq = PriorityQueue()
+    def find_shortages(self, flight, request):
+        seat_classes = flight["seat_classes"]
+        return {
+            cls: seat_classes[cls]["seats"]
+            for cls, qty in request.items()
+            if qty > seat_classes[cls]["seats"]
+        }
+    def change_class(self, request, old_cls, new_cls, amount):
+        new_request = dict(request)
+        new_request[old_cls] -= amount
+        if new_request[old_cls] == 0:
+            del new_request[old_cls]
+        new_request[new_cls] = new_request.get(new_cls, 0) + amount
+        return new_request
+    def confirm_booking(self, flight_manager, flight_id, request):
+        flight = flight_manager.get_flight_by_id(flight_id)
+        if not flight or self.find_shortages(flight, request):
+            return None
+        total = 0
+        for cls, qty in request.items():
+            for _ in range(qty):
+                total += flight_manager.book_seat_by_class(flight_id, cls)[1]
+        return total
 
     def select_seat(self, flight_id, seat_number, username, ticket_class="economy", trip_type="one-way"):
         booking_request = {
@@ -29,11 +52,11 @@ class BookingEngineModule:
         req_in = self.select_seat(in_flight_id, in_seat, username, ticket_class, trip_type="round-trip-inbound")
         return req_out, req_in
 
-    def add_to_waitlist(self, username, flight_id, ticket_class="economy", priority_score=None):
-        score = priority_score if priority_score is not None else self.PRIORITY_MAP.get(ticket_class.lower(), 10)
+    def add_to_waitlist(self, username, flight_id, ticket_class, quantity):
         self.waitlist_pq.enqueue_with_priority(
-            {"username": username, "flight_id": flight_id, "ticket_class": ticket_class.lower()},
-            score
+            {"username": username, "flight_id": flight_id,
+             "ticket_class": ticket_class, "quantity": quantity},
+            self.PRIORITY_MAP[ticket_class]
         )
 
     def process_booking_queue(self):

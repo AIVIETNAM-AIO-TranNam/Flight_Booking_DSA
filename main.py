@@ -5,6 +5,7 @@ from src.flight_manager import FlightManagementModule
 from src.booking_engine import BookingEngineModule
 from src.payment_module import PaymentAndTicketModule
 from src.history_module import HistoryAndManagementModule
+CLASSES = ("promotional", "economy", "flexible", "business")
 
 def main():
     user_mgr = UserManagerModule()
@@ -52,7 +53,64 @@ def display_flight_details(flights, flight_mgr):
             f"Flexible: {sc['flexible']['seats']} (${sc['flexible']['price']}) | "
             f"Business: {sc['business']['seats']} (${sc['business']['price']})"
         )
+def ask_quantity(cls):
+    while True:
+        s = input(f"Number of {cls} tickets (0 to skip): ").strip()
+        if s.isdigit():
+            return int(s)
+        print("Please enter a whole number >= 0.")
 
+def ask_request():
+    request = {cls: ask_quantity(cls) for cls in CLASSES}
+    return {cls: qty for cls, qty in request.items() if qty > 0}
+
+def resolve_shortages(booking_eng, flight, request, username):
+    
+    shortages = booking_eng.find_shortages(flight, request)
+    while shortages:
+        for cls, left in shortages.items():
+            print(f"Not enough {cls} seats: you want {request[cls]}, only {left} left.")
+        choice = input("1. Change ticket class | 2. Cancel booking | 3. Join waitlist: ").strip()
+        if choice == "2":
+            print("Booking cancelled.")
+            return None
+        if choice == "3":
+            for cls in shortages:
+                booking_eng.add_to_waitlist(username, flight["flight_id"], cls, request[cls])
+            print("Added to the priority waitlist. This booking was not completed.")
+            return None
+        if choice != "1":
+            print("Invalid option!")
+            continue
+        old = next(iter(shortages))
+        excess = request[old] - shortages[old]
+        new = input(f"Move {excess} extra {old} ticket(s) to which class? ").strip().lower()
+        if new not in CLASSES or new == old:
+            print("Invalid class!")
+            continue
+        request = booking_eng.change_class(request, old, new, excess)
+        shortages = booking_eng.find_shortages(flight, request)
+    return request
+def ask_seats(request):
+    tickets = []
+    for cls, qty in request.items():
+        for i in range(qty):
+            seat = input(f"Seat number for {cls} ticket {i + 1} (e.g., 12A): ").strip()
+            tickets.append((cls, seat))
+    return tickets
+
+def issue_tickets(booking_eng, payment_mod, history_mgr, username, flight, tickets, leg="one-way"):
+    f_id = flight["flight_id"]
+    for cls, seat in tickets:
+        booking_eng.select_seat(f_id, seat, username, cls, trip_type=leg)
+    for (cls, seat), req in zip(tickets, booking_eng.process_booking_queue()):
+        price = flight["seat_classes"][cls]["price"]
+        success, code = payment_mod.process_payment(req, price)
+        if success:
+            history_mgr.add_booking_to_history(
+                username, f"{code} | {f_id} | {cls} | Seat {seat} | ${price} | {leg}"
+            )
+            print(f"Ticket Code: {code} | {f_id} | {cls} | Seat {seat}")
 def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
     while True:
         print(f"\n--- USER MENU ({user_mgr.current_user['username']}) ---")
@@ -86,55 +144,68 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
 
         elif choice == "3":
             f_id = input("Enter Flight ID: ").strip()
-            t_class = input("Ticket Class (promotional/economy/flexible/business): ").strip().lower()
-            seat = input("Enter Seat Number (e.g., 12A): ").strip()
-
-            ok, price = flight_mgr.book_seat_by_class(f_id, t_class)
-            if not ok:
-                print(f"No {t_class} seats available or invalid Flight ID!")
-                if flight_mgr.get_flight_by_id(f_id):
-                    booking_eng.add_to_waitlist(user_mgr.current_user["username"], f_id, t_class)
-                    print("You have been added to the priority waitlist.")
+            flight = flight_mgr.get_flight_by_id(f_id)
+            if not flight:
+                print("Invalid Flight ID!")
                 continue
 
-            booking_eng.select_seat(f_id, seat, user_mgr.current_user["username"], t_class)
-            processed = booking_eng.process_booking_queue()
-            success, ticket = payment_mod.process_payment(processed[0], price)
-            if success:
-                history_mgr.add_booking_to_history(
-                    user_mgr.current_user["username"],
-                    f"{ticket} | {f_id} | {t_class} | Seat {seat} | ${price}"
-                )
-                print(f"Booking successful! Ticket Code: {ticket} | Total: ${price}")
+            display_flight_details([flight], flight_mgr)
+            username = user_mgr.current_user["username"]
+            request = ask_request()
+            if not request:
+                print("No tickets selected.")
+                continue
+
+            request = resolve_shortages(booking_eng, flight, request, username)
+            if request is None:
+                continue
+
+            tickets = ask_seats(request)
+            total = booking_eng.confirm_booking(flight_mgr, f_id, request)
+            if total is None:
+                print("Booking failed: seats are no longer available.")
+                continue
+
+            issue_tickets(booking_eng, payment_mod, history_mgr, username, flight, tickets)
+            print(f"Booking successful! Total: ${total}")
 
         elif choice == "4":
             out_id = input("Outbound Flight ID: ").strip()
-            out_seat = input("Outbound Seat (e.g., 12A): ").strip()
             in_id = input("Inbound Flight ID: ").strip()
-            in_seat = input("Inbound Seat (e.g., 14B): ").strip()
-            t_class = input("Ticket Class (promotional/economy/flexible/business): ").strip().lower()
-
-            ok_out, price_out = flight_mgr.book_seat_by_class(out_id, t_class)
-            ok_in, price_in = flight_mgr.book_seat_by_class(in_id, t_class)
-
-            if not (ok_out and ok_in):
-                print("One or both flights do not have enough seats in this class!")
+            out_flight = flight_mgr.get_flight_by_id(out_id)
+            in_flight = flight_mgr.get_flight_by_id(in_id)
+            if not out_flight or not in_flight or out_id == in_id:
+                print("Invalid Flight IDs! Outbound and inbound must be two different flights.")
                 continue
 
-            booking_eng.select_round_trip(out_id, out_seat, in_id, in_seat, user_mgr.current_user["username"], t_class)
-            processed = booking_eng.process_booking_queue()
-            total_price = round((price_out + price_in) * 0.95, 2)
+            display_flight_details([out_flight, in_flight], flight_mgr)
+            username = user_mgr.current_user["username"]
+            request = ask_request()
+            if not request:
+                print("No tickets selected.")
+                continue
 
-            success_out, tkt_out = payment_mod.process_payment(processed[0], price_out)
-            success_in, tkt_in = payment_mod.process_payment(processed[1], price_in)
+            out_req = resolve_shortages(booking_eng, out_flight, request, username)
+            if out_req is None:
+                continue
+            in_req = resolve_shortages(booking_eng, in_flight, request, username)
+            if in_req is None:
+                continue
 
-            if success_out and success_in:
-                username = user_mgr.current_user["username"]
-                history_mgr.add_booking_to_history(username, f"{tkt_out} (Outbound) | {out_id} | {t_class} | Seat {out_seat}")
-                history_mgr.add_booking_to_history(username, f"{tkt_in} (Inbound) | {in_id} | {t_class} | Seat {in_seat}")
-                print(f"Round-trip booking successful! Total paid (5% off): ${total_price}")
-                print(f"Outbound Ticket: {tkt_out} | Inbound Ticket: {tkt_in}")
+            print("--- Outbound seats ---")
+            out_tickets = ask_seats(out_req)
+            print("--- Inbound seats ---")
+            in_tickets = ask_seats(in_req)
 
+            total_out = booking_eng.confirm_booking(flight_mgr, out_id, out_req)
+            total_in = booking_eng.confirm_booking(flight_mgr, in_id, in_req)
+            if total_out is None or total_in is None:
+                print("Booking failed: seats are no longer available.")
+                continue
+
+            issue_tickets(booking_eng, payment_mod, history_mgr, username, out_flight, out_tickets, "round-trip-outbound")
+            issue_tickets(booking_eng, payment_mod, history_mgr, username, in_flight, in_tickets, "round-trip-inbound")
+            print(f"Round-trip booking successful! Total paid (5% off): ${round((total_out + total_in) * 0.95, 2)}")
         elif choice == "5":
             bookings = history_mgr.view_user_bookings(user_mgr.current_user["username"])
             print("My Bookings:", bookings)
