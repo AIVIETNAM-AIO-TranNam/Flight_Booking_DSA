@@ -140,3 +140,9 @@ class FlightManagementModule:
         sorted_list.extend(left[i:])
         sorted_list.extend(right[j:])
         return sorted_list
+
+    def release_seat_by_class(self, flight_id, ticket_class):
+            flight = self.get_flight_by_id(flight_id)
+            if flight and ticket_class in flight["seat_classes"]:
+                flight["seat_classes"][ticket_class]["seats"] += 1
+                flight["available_seats"] += 1

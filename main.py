@@ -30,12 +30,21 @@ def main():
             success, msg = user_mgr.register_user(u, p)
             print(msg)
         elif choice == "2":
-            u = input("Username: ")
-            p = input("Password: ")
-            success, msg = user_mgr.authenticate_user(u, p)
-            print(msg)
-            if success:
-                user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr)
+            while True:
+                u = input("Username: ").strip()
+                if not u:
+                    print("Login cancelled.")
+                    break
+                p = input("Password: ")
+                success, msg = user_mgr.authenticate_user(u, p)
+                print(msg)
+                if success:
+                    user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr)
+                    break
+                retry = input("Try again? Press y (if Yes) or n (if No): ").strip().lower()
+                if retry != "y":
+                  break
+        
         elif choice == "3":
             print("Goodbye!")
             break
@@ -91,11 +100,19 @@ def resolve_shortages(booking_eng, flight, request, username):
         request = booking_eng.change_class(request, old, new, excess)
         shortages = booking_eng.find_shortages(flight, request)
     return request
-def ask_seats(request):
-    tickets = []
+def ask_seats(request, history_mgr, flight_id):
+    tickets, chosen = [], set()
     for cls, qty in request.items():
         for i in range(qty):
-            seat = input(f"Seat number for {cls} ticket {i + 1} (e.g., 12A): ").strip()
+            while True:
+                seat = input(f"Seat number for {cls} ticket {i + 1} (e.g., 12A): ").strip().upper()
+                if not seat:
+                    print("Seat cannot be empty.")
+                elif seat in chosen or history_mgr.is_seat_taken(flight_id, seat):
+                    print(f"Seat {seat} is sold out. Please choose another seat.")
+                else:
+                    break
+            chosen.add(seat)
             tickets.append((cls, seat))
     return tickets
 
@@ -119,7 +136,8 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
         print("3. Book Flight (One-Way)")
         print("4. Book Flight (Round-Trip)")
         print("5. View My Bookings")
-        print("6. Logout")
+        print("6. Cancel Ticket")
+        print("7. Logout")
         choice = input("Select option: ").strip()
 
         if choice == "1":
@@ -160,7 +178,7 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
             if request is None:
                 continue
 
-            tickets = ask_seats(request)
+            tickets = ask_seats(request, history_mgr, f_id)
             total = booking_eng.confirm_booking(flight_mgr, f_id, request)
             if total is None:
                 print("Booking failed: seats are no longer available.")
@@ -193,9 +211,9 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
                 continue
 
             print("--- Outbound seats ---")
-            out_tickets = ask_seats(out_req)
+            out_tickets = ask_seats(out_req, history_mgr, out_id)
             print("--- Inbound seats ---")
-            in_tickets = ask_seats(in_req)
+            in_tickets = ask_seats(in_req, history_mgr, in_id)
 
             total_out = booking_eng.confirm_booking(flight_mgr, out_id, out_req)
             total_in = booking_eng.confirm_booking(flight_mgr, in_id, in_req)
@@ -208,9 +226,30 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
             print(f"Round-trip booking successful! Total paid (5% off): ${round((total_out + total_in) * 0.95, 2)}")
         elif choice == "5":
             bookings = history_mgr.view_user_bookings(user_mgr.current_user["username"])
-            print("My Bookings:", bookings)
+            print("My Bookings:")
+            for b in bookings:
+                print("  -", b)
+            if not bookings:
+                print("No flights found")
 
+            
         elif choice == "6":
+            username = user_mgr.current_user["username"]
+            bookings = history_mgr.view_user_bookings(username)
+            if not bookings:
+                print("No tickets yet.")
+                continue
+            print("My Bookings:")
+            for b in bookings:
+                print("  -", b)
+            code = input("Enter ticket ID to cancel (Press Enter to return): ").strip()
+            if code:
+                 ok, msg, info = history_mgr.cancel_ticket(username, code)
+                 print(msg)
+                 if ok:
+                    flight_mgr.release_seat_by_class(*info)
+
+        elif choice == "7":
             user_mgr.current_user = None
             break
 
