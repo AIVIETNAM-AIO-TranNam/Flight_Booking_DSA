@@ -55,7 +55,7 @@ class HistoryAndManagementModule:
                 curr = curr.next
     
     def cancel_ticket(self, username, ticket_code):
-        """Hủy vé. Trả về (thành công, thông báo, (flight_id, hạng) hoặc None)."""
+        
         kept, target, curr = [], None, self.history_list.head
         while curr:
             rec = curr.data
