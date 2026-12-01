@@ -49,3 +49,17 @@
         - Cập nhật main.py:
             + Hiển thị chi tiết số ghế, giá của 4 mức vé và tên đầy đủ sân bay khi tra cứu.
             + Bổ sung menu tìm kiếm và đặt vé 2 chiều (áp dụng ưu đãi giảm 5% tổng giá vé khứ hồi và xuất 2 mã vé riêng).
+
+# 30/11:
+    Dương:
+        - Cập nhật src/history_module.py:
+            +Thêm hàm cancel_ticket (Để hủy vé đã đặt)
+            +Thêm hàm is_seat_taken (Để kiểm tra xem số ghế trên 1 chuyến bay đã có người đặt chưa, nếu đã có người đặt, sẽ không cho người khác đặt ghế đó nữa)
+            +Thêm hàm save_to_file : Dùng để ghi dữ liệu đặt vé
+            +Thêm hàm load_from_file : Dùng để đọc dữ liệu đặt vé 
+        -Cập nhật src/flight_manager.py:
+            +Thêm hàm release_seat_by_class: Hoàn lại ghế trống đã đc hủy vào trong kho
+        -Cập nhật main.py:
+            +Đã thêm lựa chọn Try again nếu đăng nhập tk mk sai
+            +Thêm lựa chọn hủy vé
+        Tóm lại: Đã thêm tính năng hủy vé, không cho phép đặt vé(cùng chuyến, cùng số ghế )(2 tk khác nhau không thể đặt cùng 1 vé cùng 1 chuyến cùng 1 chỗ ngồi).
