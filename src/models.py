@@ -18,42 +18,82 @@ class SinglyLinkedList:
         curr.next = new_node
 
 class HashTable:
-    def __init__(self, capacity=100):
-        self.capacity = capacity   #
+    def __init__(self, capacity=16):
+        self.capacity = capacity
+        self.size = 0
         self.table = [[] for _ in range(capacity)]
 
-    def _hash(self, key):     #
+    def _hash(self, key):
         return hash(key) % self.capacity
 
+    def _resize(self):                      
+        old = self.table
+        self.capacity *= 2
+        self.table = [[] for _ in range(self.capacity)]
+        for bucket in old:
+            for k, v in bucket:
+                self.table[self._hash(k)].append([k, v])
+
     def insert(self, key, value):
-        index = self._hash(key)
-        for kv in self.table[index]:
-            if kv[0] == key:
+        bucket = self.table[self._hash(key)]
+        for kv in bucket:
+            if kv[0] == key:                
                 kv[1] = value
                 return
-        self.table[index].append([key, value])
+        bucket.append([key, value])
+        self.size += 1
+        if self.size > 0.75 * self.capacity:
+            self._resize()
 
-    def get(self, key):
-        index = self._hash(key)
-        for kv in self.table[index]:
+    def get(self, key, default=None):
+        for k, v in self.table[self._hash(key)]:
+            if k == key:
+                return v
+        return default
+
+    def delete(self, key):
+        bucket = self.table[self._hash(key)]
+        for kv in bucket:
             if kv[0] == key:
-                return kv[1]
-        return None
+                bucket.remove(kv)
+                self.size -= 1
+                return True
+        return False
+
+    def __contains__(self, key):
+        return any(k == key for k, _ in self.table[self._hash(key)])
+
+    def __len__(self):
+        return self.size
+
 
 class Queue:
     def __init__(self):
-        self.items = []
+        self.front = None
+        self.rear = None
+        self.size = 0
 
     def enqueue(self, item):
-        self.items.append(item)
+        node = Node(item)
+        if self.rear is None:
+            self.front = self.rear = node
+        else:
+            self.rear.next = node
+            self.rear = node
+        self.size += 1
 
     def dequeue(self):
-        if not self.is_empty():
-            return self.items.pop(0)
-        return None
+        if self.front is None:
+            return None
+        data = self.front.data
+        self.front = self.front.next
+        if self.front is None:
+            self.rear = None
+        self.size -=1
+        return data
 
     def is_empty(self):
-        return len(self.items) == 0
+        return self.front is None
 
 class PriorityQueue:
     def __init__(self):
@@ -91,4 +131,43 @@ class PriorityQueue:
         if largest != i:
             self.heap[i], self.heap[largest] = self.heap[largest], self.heap[i]
             self._heapify_down(largest)
+
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.values = []
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word, value=None):
+        node = self.root
+        for ch in word.lower():
+            node = node.children.setdefault(ch, TrieNode())
+        value = word if value is None else value
+        if value not in node.values:
+            node.values.append(value)
+
+    def suggest(self, prefix, limit=5):
+        node = self.root
+        for ch in prefix.lower():
+            if ch not in node.children:
+                return []
+            node = node.children[ch]
+
+        results = []
+        def dfs(n):
+            for v in n.values:
+                if len(results) >= limit:
+                    return
+                results.append(v)
+            for ch in sorted(n.children):
+                if len(results) >= limit:
+                    return
+                dfs(n.children[ch])
+        dfs(node)
+        return results
+
+
         
