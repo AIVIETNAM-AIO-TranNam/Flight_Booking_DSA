@@ -1,5 +1,6 @@
 from src.models import Queue, PriorityQueue
 
+
 class BookingEngineModule:
     PRIORITY_MAP = {
         "promotional": 10,
@@ -11,6 +12,8 @@ class BookingEngineModule:
     def __init__(self):
         self.booking_queue = Queue()
         self.waitlist_pq = PriorityQueue()
+        self._waitlist_seq = 0
+
     def find_shortages(self, flight, request):
         seat_classes = flight["seat_classes"]
         return {
@@ -18,6 +21,7 @@ class BookingEngineModule:
             for cls, qty in request.items()
             if qty > seat_classes[cls]["seats"]
         }
+
     def change_class(self, request, old_cls, new_cls, amount):
         new_request = dict(request)
         new_request[old_cls] -= amount
@@ -25,6 +29,7 @@ class BookingEngineModule:
             del new_request[old_cls]
         new_request[new_cls] = new_request.get(new_cls, 0) + amount
         return new_request
+
     def confirm_booking(self, flight_manager, flight_id, request):
         flight = flight_manager.get_flight_by_id(flight_id)
         if not flight or self.find_shortages(flight, request):
@@ -53,11 +58,34 @@ class BookingEngineModule:
         return req_out, req_in
 
     def add_to_waitlist(self, username, flight_id, ticket_class, quantity):
+        t_class = ticket_class.strip().lower()
+        base_score = self.PRIORITY_MAP.get(t_class, 10)
+        self._waitlist_seq += 1
+        priority_key = (base_score, -self._waitlist_seq)
         self.waitlist_pq.enqueue_with_priority(
-            {"username": username, "flight_id": flight_id,
-             "ticket_class": ticket_class, "quantity": quantity},
-            self.PRIORITY_MAP[ticket_class]
+            {
+                "username": username,
+                "flight_id": flight_id,
+                "ticket_class": t_class,
+                "quantity": quantity,
+                "priority_score": base_score
+            },
+            priority_key
         )
+
+    def promote_from_waitlist(self, flight_id):
+        temp = []
+        promoted = None
+        while self.waitlist_pq.heap:
+            prio, item = self.waitlist_pq.heap[0]
+            self.waitlist_pq.dequeue_highest_priority()
+            if promoted is None and item["flight_id"] == flight_id:
+                promoted = item
+            else:
+                temp.append((prio, item))
+        for prio, item in temp:
+            self.waitlist_pq.enqueue_with_priority(item, prio)
+        return promoted
 
     def process_booking_queue(self):
         processed = []

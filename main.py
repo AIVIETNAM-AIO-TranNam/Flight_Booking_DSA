@@ -247,7 +247,15 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
                  ok, msg, info = history_mgr.cancel_ticket(username, code)
                  print(msg)
                  if ok:
-                    flight_mgr.release_seat_by_class(*info)
+                    flight_id, ticket_class = info
+                    flight_mgr.release_seat_by_class(flight_id, ticket_class)
+                    promoted = booking_eng.promote_from_waitlist(flight_id)
+                    if promoted:
+                        print(
+                            f"[Waitlist Notice] Priority passenger '{promoted['username']}' "
+                            f"({promoted['ticket_class']}, {promoted['quantity']} ticket(s)) "
+                            f"has been promoted for flight {flight_id}!"
+                        )
 
         elif choice == "7":
             user_mgr.current_user = None

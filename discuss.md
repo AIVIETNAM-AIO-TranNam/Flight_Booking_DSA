@@ -63,3 +63,14 @@
             +Đã thêm lựa chọn Try again nếu đăng nhập tk mk sai
             +Thêm lựa chọn hủy vé
         Tóm lại: Đã thêm tính năng hủy vé, không cho phép đặt vé(cùng chuyến, cùng số ghế )(2 tk khác nhau không thể đặt cùng 1 vé cùng 1 chuyến cùng 1 chỗ ngồi).
+
+# 12/12:
+    Hoàng Gia Bảo:
+        - Cập nhật src/history_module.py:
+            + Sửa lỗi I/O đọc lặp file trong add_booking_to_history, chuyển sang ghi nối tiếp (append) xuống data/bookings.csv.
+            + Bổ sung kiểm tra độ dài chuỗi tách trong is_seat_taken để tránh IndexError.
+        - Cập nhật src/booking_engine.py:
+            + Tối ưu PriorityQueue Max-Heap phân cấp 4 hạng ghế (Business 40 -> Promotional 10) kết hợp khóa thứ tự FIFO (-_waitlist_seq) tránh lỗi so sánh dict khi đồng hạng.
+            + Bổ sung hàm promote_from_waitlist(flight_id) để tự động lấy hành khách ưu tiên cao nhất khi có ghế trống.
+        - Cập nhật src/user_manager.py:
+            + Tối ưu HashTable với capacity=1009, chuẩn hóa input và hỗ trợ đọc users.csv linh hoạt (>= 3 cột).
