@@ -76,7 +76,7 @@ class HistoryAndManagementModule:
         curr = self.history_list.head
         while curr:
             p = [x.strip() for x in curr.data["ticket"].split(" | ")]
-            if len(p) >= 4 and p[1] == flight_id and p[3].lower() == f"seat {seat}".lower():
+            if len(p) == 6 and p[1] == flight_id and p[3].lower() == f"seat {seat}".lower():
                 return True
             curr = curr.next
         return False
