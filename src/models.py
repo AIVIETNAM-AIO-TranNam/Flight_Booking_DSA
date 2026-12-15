@@ -143,7 +143,7 @@ class Trie:
 
     def insert(self, word, value=None):
         node = self.root
-        for ch in word.lower():
+        for ch in word.lower(): #character
             node = node.children.setdefault(ch, TrieNode())
         value = word if value is None else value
         if value not in node.values:
