@@ -157,7 +157,7 @@ class Trie:
             node = node.children[ch]
 
         results = []
-        def dfs(n):
+        def dfs(n): #deep-first search
             for v in n.values:
                 if len(results) >= limit:
                     return
