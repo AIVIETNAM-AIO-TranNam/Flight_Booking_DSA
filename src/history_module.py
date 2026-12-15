@@ -1,26 +1,31 @@
 import csv
 import os
-from src.models import SinglyLinkedList
+from src.models import SinglyLinkedList, HashTable
 
 
 class HistoryAndManagementModule:
     def __init__(self, filepath="data/bookings.csv"):
         self.filepath = filepath
         self.history_list = SinglyLinkedList()
+        self.tickets_map = HashTable()   
         self._load_from_file()
+
+    def _add_record(self, record):
+        self.history_list.append(record)
+        code = record["ticket"].split(" | ")[0].strip()
+        self.tickets_map.insert(code, record)
 
     def _load_from_file(self):
         try:
             with open(self.filepath, "r", encoding="utf-8", newline="") as f:
                 for row in csv.reader(f):
                     if len(row) == 2 and row != ["username", "ticket"]:
-                        self.history_list.append({"username": row[0], "ticket": row[1]})
+                        self._add_record({"username": row[0], "ticket": row[1]})
         except FileNotFoundError:
             pass
 
     def add_booking_to_history(self, username, ticket_info):
-        record = {"username": username, "ticket": ticket_info}
-        self.history_list.append(record)
+        self._add_record({"username": username, "ticket": ticket_info})
 
         file_exists = os.path.exists(self.filepath) and os.path.getsize(self.filepath) > 0
         with open(self.filepath, "a", encoding="utf-8", newline="") as f:
@@ -48,22 +53,18 @@ class HistoryAndManagementModule:
                 curr = curr.next
 
     def cancel_ticket(self, username, ticket_code):
-        kept, target, curr = [], None, self.history_list.head
-        while curr:
-            rec = curr.data
-            if (
-                target is None
-                and rec["username"] == username
-                and rec["ticket"].split(" | ")[0].strip() == ticket_code
-            ):
-                target = rec
-            else:
-                kept.append(rec)
-            curr = curr.next
-
-        if target is None:
+        
+        target = self.tickets_map.get(ticket_code)
+        if target is None or target["username"] != username:
             return False, "Ticket not found.", None
 
+        self.tickets_map.delete(ticket_code)
+
+        kept, curr = [], self.history_list.head
+        while curr:
+            if curr.data is not target:
+                kept.append(curr.data)
+            curr = curr.next
         self.history_list = SinglyLinkedList()
         for rec in kept:
             self.history_list.append(rec)

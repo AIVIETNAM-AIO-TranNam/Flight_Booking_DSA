@@ -128,6 +128,19 @@ def issue_tickets(booking_eng, payment_mod, history_mgr, username, flight, ticke
                 username, f"{code} | {f_id} | {cls} | Seat {seat} | ${price} | {leg}"
             )
             print(f"Ticket Code: {code} | {f_id} | {cls} | Seat {seat}")
+def ask_airport(label, flight_mgr):
+    while True:
+        text = input(f"{label} (Enter a keyword to search for related airports): ").strip().upper()
+        if not text:
+            return text
+        matches = flight_mgr.suggest_airports(text)
+        if text in matches:
+            return text
+        if matches:
+            print("Matching airports:", ", ".join(matches))
+        else:
+            print("Airport not found.")
+
 def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
     while True:
         print(f"\n--- USER MENU ({user_mgr.current_user['username']}) ---")
@@ -141,8 +154,8 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
         choice = input("Select option: ").strip()
 
         if choice == "1":
-            orig = input("Origin: ").strip()
-            dest = input("Destination: ").strip()
+            orig = ask_airport("Origin", flight_mgr)
+            dest = ask_airport("Destination", flight_mgr)
             date = input("Date (YYYY-MM-DD): ").strip()
             flights = flight_mgr.search_flights(orig, dest, date)
             sorted_flights = flight_mgr.sort_flights_by_price(flights)
@@ -150,8 +163,8 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
             display_flight_details(sorted_flights, flight_mgr)
 
         elif choice == "2":
-            orig = input("Origin: ").strip()
-            dest = input("Destination: ").strip()
+            orig = ask_airport("Origin", flight_mgr)
+            dest = ask_airport("Destination", flight_mgr)
             dep_date = input("Depart Date (YYYY-MM-DD): ").strip()
             ret_date = input("Return Date (YYYY-MM-DD): ").strip()
             rt_flights = flight_mgr.search_round_trip(orig, dest, dep_date, ret_date)

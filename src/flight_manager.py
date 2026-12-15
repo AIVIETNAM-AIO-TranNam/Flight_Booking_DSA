@@ -1,5 +1,5 @@
 import csv
-from src.models import SinglyLinkedList, HashTable
+from src.models import SinglyLinkedList, HashTable, Trie
 
 class FlightManagementModule:
     TICKET_MULTIPLIERS = {
@@ -12,6 +12,8 @@ class FlightManagementModule:
     def __init__(self, filepath="data/flights.csv", airports_filepath="data/airports.csv"):
         self.flights_list = SinglyLinkedList()
         self.airports_map = HashTable()
+        self.flights_map = HashTable()   
+        self.airport_trie = Trie()
         self.filepath = filepath
         self.airports_filepath = airports_filepath
 
@@ -24,9 +26,14 @@ class FlightManagementModule:
                     if not row or row[0].lower() in ("airport_code", "code", "iata"):
                         continue
                     if len(row) >= 2:
-                        self.airports_map.insert(row[0].strip().upper(), row[1].strip())
+                        code = row[0].strip().upper()
+                        self.airports_map.insert(code, row[1].strip())
+                        self.airport_trie.insert(code)
         except FileNotFoundError:
             pass
+
+    def suggest_airports(self, prefix):
+            return self.airport_trie.suggest(prefix)
 
     def get_airport_name(self, code):
         full_name = self.airports_map.get(code.upper())
@@ -71,6 +78,7 @@ class FlightManagementModule:
                 if len(row) == 8:
                     flight["total_seats"] = int(row[7])
                 self.flights_list.append(flight)
+                self.flights_map.insert(flight["flight_id"], flight)
 
     def search_flights(self, origin, destination, date):
         results = []
@@ -100,12 +108,7 @@ class FlightManagementModule:
         }
 
     def get_flight_by_id(self, flight_id):
-        curr = self.flights_list.head
-        while curr:
-            if curr.data["flight_id"] == flight_id:
-                return curr.data
-            curr = curr.next
-        return None
+        return self.flights_map.get(flight_id)
 
     def book_seat_by_class(self, flight_id, ticket_class):
         flight = self.get_flight_by_id(flight_id)
