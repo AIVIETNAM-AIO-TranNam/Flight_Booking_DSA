@@ -74,3 +74,71 @@ Hệ thống được chia làm 5 khối chức năng độc lập nhưng liên 
 * **Các hàm chính:**
   * `add_booking_to_history(username, ticket_info)`: Ghi nhận thông tin vé vừa thanh toán thành công vào danh sách liên kết lịch sử và lưu bền vững vào `bookings.txt`.
   * `view_user_bookings(username)`: Duyệt qua `SinglyLinkedList` lịch sử để trích xuất và hiển thị toàn bộ vé thuộc về tài khoản đang đăng nhập.
+
+## 3. Các cấu trúc dữ liệu và các biến lưu trữ dữ liệu:
+### 3.1. Các cấu trúc dữ liệu
+
+Các cấu trúc dữ liệu tự cài đặt nằm trong `src/models.py`:
+
+- **Node**: nút cơ bản gồm `data` và liên kết `next`, được dùng để xây dựng danh sách liên kết và hàng đợi.
+- **SinglyLinkedList (danh sách liên kết đơn)**: lưu danh sách chuyến bay và lịch sử đặt vé. Mỗi nút chứa dữ liệu và trỏ đến nút tiếp theo.
+- **HashTable (bảng băm)**: lưu dữ liệu theo cặp khóa–giá trị để tra cứu người dùng, chuyến bay, tên sân bay và vé. Các bucket được cài bằng danh sách Python để xử lý va chạm.
+- **Queue (hàng đợi FIFO)**: xử lý yêu cầu đặt vé theo thứ tự đến trước phục vụ trước; cũng được dùng trong BFS để tìm đường có ít chặng nhất.
+- **PriorityQueue (Max-Heap)**: quản lý danh sách chờ, ưu tiên hành khách có điểm ưu tiên cao hơn.
+- **MinHeap (Min-Heap)**: hỗ trợ Dijkstra bằng cách lấy ra sân bay có tổng chi phí hoặc thời gian tạm thời nhỏ nhất.
+- **Trie (cây tiền tố)**: gợi ý mã sân bay dựa trên tiền tố người dùng nhập.
+
+Cấu trúc đồ thị được cài trong `src/airport_network.py`:
+
+- **Danh sách kề (Adjacency List)**: `adjacency` là một danh sách các `SinglyLinkedList`. Mỗi vị trí tương ứng với một `airport_id`; danh sách liên kết tại đó lưu các chuyến bay đi ra từ sân bay này.
+- Mỗi cạnh lưu sân bay đến, thông tin chuyến bay, chi phí và thời gian bay. Cấu trúc cho phép có nhiều chuyến bay giữa cùng một cặp sân bay.
+
+Ngoài các cấu trúc tự cài, chương trình còn dùng các kiểu dữ liệu dựng sẵn của Python:
+
+- **Dictionary (`dict`)**: biểu diễn thông tin người dùng, chuyến bay, yêu cầu đặt vé và kết quả tìm đường.
+- **List (`list`)**: lưu các bucket của HashTable, phần tử của heap và các danh sách kết quả tạm thời.
+- **Set (`set`)**: theo dõi các ghế đã chọn trong một lượt đặt vé.
+- **Tuple (`tuple`)**: lưu cặp độ ưu tiên và phần tử trong heap.
+
+### 3.2. Các biến lưu trữ dữ liệu
+
+Các thuộc tính lưu dữ liệu trong bộ nhớ của từng module:
+
+- **`UserManagerModule` (`src/user_manager.py`)**
+  - `users_table`: HashTable ánh xạ `username` tới thông tin tài khoản như `password` và `role`.
+  - `current_user`: thông tin người dùng đang đăng nhập, gồm `username` và `role`; có giá trị `None` khi chưa đăng nhập.
+  - `filepath`: đường dẫn tới file CSV người dùng.
+
+- **`FlightManagementModule` (`src/flight_manager.py`)**
+  - `flights_list`: SinglyLinkedList chứa các chuyến bay đã nạp.
+  - `flights_map`: HashTable ánh xạ `flight_id` tới thông tin chuyến bay.
+  - `airports_map`: HashTable ánh xạ mã sân bay như `HAN` tới tên sân bay. 
+  - `airport_ids`: HashTable ánh xạ mã sân bay tới `airport_id`.
+  - `airport_trie`: Trie dùng để gợi ý mã sân bay.
+  - `filepath`, `airports_filepath`: đường dẫn tới file CSV chuyến bay và sân bay.
+
+- **Thông tin của mỗi chuyến bay**
+  - `flight_id`, `origin_id`, `destination_id`: mã chuyến bay và ID sân bay đi/đến.
+  - `flight_time`: thời gian bay, tính theo giờ.
+  - `price`: giá cơ bản của chuyến bay.
+  - `available_seats`, `total_seats`: số ghế còn trống và tổng số ghế.
+  - `seat_classes`: dictionary chứa số ghế và giá theo từng hạng vé.
+
+- **`BookingEngineModule` (`src/booking_engine.py`)**
+  - `booking_queue`: Queue chứa các yêu cầu đặt vé đang chờ xử lý.
+  - `waitlist_pq`: PriorityQueue chứa yêu cầu trong danh sách chờ.
+  - `_waitlist_seq`: số thứ tự tăng dần, dùng để phân biệt thứ tự các yêu cầu có cùng điểm ưu tiên.
+  - Một yêu cầu đặt vé gồm `flight_id`, `seat_number`, `username`, `ticket_class`, `trip_type` và `status`.
+
+- **`HistoryAndManagementModule` (`src/history_module.py`)**
+  - `history_list`: SinglyLinkedList chứa lịch sử đặt vé.
+  - `tickets_map`: HashTable ánh xạ mã vé tới bản ghi đặt vé.
+  - Mỗi bản ghi gồm `username` và `ticket`.
+  - `filepath`: đường dẫn tới file CSV lưu lịch sử đặt vé.
+
+- **`AirportNetworkModule` (`src/airport_network.py`)**
+  - `adjacency`: danh sách kề biểu diễn các tuyến bay có hướng.
+  - Trong quá trình tìm đường, các biến tạm như `distances`, `parent_airport`, `parent_flight` và `visited` lưu khoảng cách, thông tin truy vết và trạng thái thăm sân bay.
+
+Các file CSV là nơi lưu dữ liệu bền vững; khi chương trình chạy, dữ liệu được đọc vào các cấu trúc trong RAM. Dữ liệu chuyến bay hiện có các cột `flight_id`, `origin_id`, `destination_id`, `flight_time`, `price`, `available_seats`, `total_seats`. Dữ liệu sân bay gồm `airport_code`, `airport_name`, `airport_id`.
+  - 

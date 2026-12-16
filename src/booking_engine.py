@@ -40,10 +40,9 @@ class BookingEngineModule:
                 total += flight_manager.book_seat_by_class(flight_id, cls)[1]
         return total
 
-    def select_seat(self, flight_id, seat_number, username, ticket_class="economy", trip_type="one-way"):
+    def select_ticket(self, flight_id, username, ticket_class="economy", trip_type="one-way"):
         booking_request = {
             "flight_id": flight_id,
-            "seat_number": seat_number,
             "username": username,
             "ticket_class": ticket_class.lower(),
             "trip_type": trip_type,
@@ -53,8 +52,8 @@ class BookingEngineModule:
         return booking_request
 
     def select_round_trip(self, out_flight_id, out_seat, in_flight_id, in_seat, username, ticket_class="economy"):
-        req_out = self.select_seat(out_flight_id, out_seat, username, ticket_class, trip_type="round-trip-outbound")
-        req_in = self.select_seat(in_flight_id, in_seat, username, ticket_class, trip_type="round-trip-inbound")
+        req_out = self.select_ticket (out_flight_id, out_seat, username, ticket_class, trip_type="round-trip-outbound")
+        req_in = self.select_ticket (in_flight_id, in_seat, username, ticket_class, trip_type="round-trip-inbound")
         return req_out, req_in
 
     def add_to_waitlist(self, username, flight_id, ticket_class, quantity):

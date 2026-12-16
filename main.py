@@ -5,6 +5,8 @@ from src.flight_manager import FlightManagementModule
 from src.booking_engine import BookingEngineModule
 from src.payment_module import PaymentAndTicketModule
 from src.history_module import HistoryAndManagementModule
+from src.airport_network import AirportNetworkModule
+
 CLASSES = ("promotional", "economy", "flexible", "business")
 
 def main():
@@ -15,11 +17,15 @@ def main():
     history_mgr = HistoryAndManagementModule()
 
     user_mgr.load_users_from_file()
-    flight_mgr.load_flights_from_file()
     flight_mgr.load_airports_from_file()
+    flight_mgr.load_flights_from_file(history_mgr=history_mgr)
+    network = AirportNetworkModule(len(flight_mgr.airport_ids))
+    network.build(flight_mgr.flights_list.head)
 
     print("=== FLIGHT TICKET BOOKING SYSTEM (TERMINAL CLI) ===")
-    
+
+    notifications = {}
+
     while True:
         print("\n1. Register\n2. Login\n3. Exit")
         choice = input("Select option: ")
@@ -27,7 +33,7 @@ def main():
         if choice == "1":
             u = input("Username: ")
             p = input("Password: ")
-            success, msg = user_mgr.register_user(u, p)
+            success, msg = user_mgr.register_user(u, p) #msg : message
             print(msg)
         elif choice == "2":
             while True:
@@ -39,7 +45,9 @@ def main():
                 success, msg = user_mgr.authenticate_user(u, p)
                 print(msg)
                 if success:
-                    user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr)
+                    username = user_mgr.current_user["username"]
+                    show_notifications(notifications, username)
+                    user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr, network, notifications)
                     break
                 retry = input("Try again? Press y (if Yes) or n (if No): ").strip().lower()
                 if retry != "y":
@@ -53,9 +61,11 @@ def main():
 def display_flight_details(flights, flight_mgr):
     for f in flights:
         sc = f["seat_classes"]
-        orig_name = flight_mgr.get_airport_name(f["origin"])
-        dest_name = flight_mgr.get_airport_name(f["destination"])
-        print(f"ID: {f['flight_id']} | {orig_name} -> {dest_name} | Depart: {f['depart_time']} | Arrive: {f['arrive_time']}")
+        print(
+        f"ID: {f['flight_id']} | "
+        f"Origin ID: {f['origin_id']} -> Destination ID: {f['destination_id']} | "
+        f"Flight time: {f['flight_time']} hour(s)"
+        )
         print(
             f"   Classes -> Promotional: {sc['promotional']['seats']} (${sc['promotional']['price']}) | "
             f"Economy: {sc['economy']['seats']} (${sc['economy']['price']}) | "
@@ -100,34 +110,34 @@ def resolve_shortages(booking_eng, flight, request, username):
         request = booking_eng.change_class(request, old, new, excess)
         shortages = booking_eng.find_shortages(flight, request)
     return request
-def ask_seats(request, history_mgr, flight_id):
-    tickets, chosen = [], set()
-    for cls, qty in request.items():
-        for i in range(qty):
-            while True:
-                seat = input(f"Seat number for {cls} ticket {i + 1} (e.g., 12A): ").strip().upper()
-                if not seat:
-                    print("Seat cannot be empty.")
-                elif seat in chosen or history_mgr.is_seat_taken(flight_id, seat):
-                    print(f"Seat {seat} is sold out. Please choose another seat.")
-                else:
-                    break
-            chosen.add(seat)
-            tickets.append((cls, seat))
-    return tickets
 
-def issue_tickets(booking_eng, payment_mod, history_mgr, username, flight, tickets, leg="one-way"):
-    f_id = flight["flight_id"]
-    for cls, seat in tickets:
-        booking_eng.select_seat(f_id, seat, username, cls, trip_type=leg)
-    for (cls, seat), req in zip(tickets, booking_eng.process_booking_queue()):
-        price = flight["seat_classes"][cls]["price"]
-        success, code = payment_mod.process_payment(req, price)
-        if success:
-            history_mgr.add_booking_to_history(
-                username, f"{code} | {f_id} | {cls} | Seat {seat} | ${price} | {leg}"
+def issue_tickets(
+    booking_eng, payment_mod, history_mgr,
+    username, flight, request, leg="one-way"
+    ):
+    flight_id = flight["flight_id"]
+
+    for ticket_class, quantity in request.items():
+        for _ in range(quantity):
+            booking_eng.select_ticket (
+                flight_id, username, ticket_class, trip_type=leg
             )
-            print(f"Ticket Code: {code} | {f_id} | {cls} | Seat {seat}")
+
+    for booking in booking_eng.process_booking_queue():
+        ticket_class = booking["ticket_class"]
+        price = flight["seat_classes"][ticket_class]["price"]
+        success, code = payment_mod.process_payment(booking, price)
+
+        if not success:
+            raise RuntimeError(f"Payment failed: {code}")
+
+        history_mgr.add_booking_to_history(
+            username,
+            flight_id,
+            {ticket_class: code},
+            ticket_class,
+        )
+        print(f"Ticket Code: {code} | {flight_id} | {ticket_class}")
 def ask_airport(label, flight_mgr):
     while True:
         text = input(f"{label} (Enter a keyword to search for related airports): ").strip().upper()
@@ -141,12 +151,23 @@ def ask_airport(label, flight_mgr):
         else:
             print("Airport not found.")
 
-def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
+def add_notification(notifications, username, message):
+    notifications.setdefault(username, []).append(message)
+
+def show_notifications(notifications, username):
+    messages = notifications.pop(username, [])
+
+    if messages:
+        print("\n--- Notifications ---")
+        for message in messages:
+            print(f"- {message}")
+
+def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr, network, notifications):
     while True:
         print(f"\n--- USER MENU ({user_mgr.current_user['username']}) ---")
-        print("1. Search Flights (One-Way)")
-        print("2. Search Flights (Round-Trip)")
-        print("3. Book Flight (One-Way)")
+        print("1. Find Route (Cost/Time/Segments)")
+        print("2. Search Round-Trip Options (Any Date)")
+        print("3. Book One-Way Route (Direct or Connecting)")
         print("4. Book Flight (Round-Trip)")
         print("5. View My Bookings")
         print("6. Cancel Ticket")
@@ -154,89 +175,297 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
         choice = input("Select option: ").strip()
 
         if choice == "1":
-            orig = ask_airport("Origin", flight_mgr)
-            dest = ask_airport("Destination", flight_mgr)
-            date = input("Date (YYYY-MM-DD): ").strip()
-            flights = flight_mgr.search_flights(orig, dest, date)
-            sorted_flights = flight_mgr.sort_flights_by_price(flights)
-            print(f"\nFound {len(sorted_flights)} flights:")
-            display_flight_details(sorted_flights, flight_mgr)
+            origin_code = ask_airport("Origin", flight_mgr)
+            destination_code = ask_airport("Destination", flight_mgr)
+
+            origin_id = flight_mgr.airport_ids.get(origin_code)
+            destination_id = flight_mgr.airport_ids.get(destination_code)
+
+            if origin_id is None or destination_id is None:
+                print("Airport not found.")
+                continue
+
+            route_options = [
+                ("Cheapest route", "cost", "VND"),
+                ("Fastest route", "duration", "hours"),
+                ("Fewest segments", "segments", "segments"),
+            ]
+
+            for title, criterion, unit in route_options:
+                result = network.find_route(origin_id, destination_id, criterion)
+
+                print(f"\n--- {title} ---")
+                if result is None:
+                    print("No route found.")
+                    continue
+
+                for flight in result["flights"]:
+                    print(
+                        f"{flight['flight_id']}: "
+                        f"{flight['origin_id']} -> {flight['destination_id']} | "
+                        f"{flight['price']} VND | {flight['flight_time']} hours"
+                    )
+
+                print(f"Total: {result['total']} {unit}")
 
         elif choice == "2":
-            orig = ask_airport("Origin", flight_mgr)
-            dest = ask_airport("Destination", flight_mgr)
-            dep_date = input("Depart Date (YYYY-MM-DD): ").strip()
-            ret_date = input("Return Date (YYYY-MM-DD): ").strip()
-            rt_flights = flight_mgr.search_round_trip(orig, dest, dep_date, ret_date)
-            print(f"\n--- OUTBOUND FLIGHTS ({len(rt_flights['outbound'])}) ---")
-            display_flight_details(rt_flights["outbound"], flight_mgr)
-            print(f"\n--- INBOUND FLIGHTS ({len(rt_flights['inbound'])}) ---")
-            display_flight_details(rt_flights["inbound"], flight_mgr)
+            orig = ask_airport("Origin_code", flight_mgr)
+            dest = ask_airport("Destination_code", flight_mgr)
+            try:
+                results = flight_mgr.search_round_trip(orig, dest, network)
+            except ValueError as error:
+                print(error)
+                continue
+
+            labels = {
+                "cost": ("Cheapest", "VND"),
+                "duration": ("Fastest", "hours"),
+                "segments": ("Fewest segments", "segments"),
+            }
+
+            for criterion, (label, unit) in labels.items():
+                print(f"\n=== {label} round trip ===")
+
+                for direction in ("outbound", "inbound"):
+                    result = results[criterion][direction]
+                    print(f"\n--- {direction.title()} ---")
+
+                    if result is None:
+                        print("No route found.")
+                        continue
+
+                    display_flight_details(result["flights"], flight_mgr)
+                    print(f"Total {criterion}: {result['total']} {unit}")
 
         elif choice == "3":
-            f_id = input("Enter Flight ID: ").strip()
-            flight = flight_mgr.get_flight_by_id(f_id)
-            if not flight:
-                print("Invalid Flight ID!")
+            origin_code = ask_airport("Origin", flight_mgr)
+            destination_code = ask_airport("Destination", flight_mgr)
+
+            origin_id = flight_mgr.airport_ids.get(origin_code)
+            destination_id = flight_mgr.airport_ids.get(destination_code)
+
+            if origin_id is None or destination_id is None:
+                print("Airport not found.")
                 continue
 
-            display_flight_details([flight], flight_mgr)
+            criteria = {
+                "1": "cost",
+                "2": "duration",
+                "3": "segments",
+            }
+            criterion_choice = input(
+                "Choose route: 1. Cheapest  2. Fastest  3. Fewest segments: "
+            ).strip()
+            criterion = criteria.get(criterion_choice)
+
+            if criterion is None:
+                print("Invalid criterion.")
+                continue
+
+            route = network.find_route(origin_id, destination_id, criterion)
+            if route is None:
+                print("No route found.")
+                continue
+
+            route_flights = route["flights"]
+            if not route_flights:
+                print("Origin and destination are the same.")
+                continue
+
+            print(f"\n {criterion} Route:")
+            display_flight_details(route_flights, flight_mgr)
+            print(f"Route total by {criterion}: {route['total']}")
+
             username = user_mgr.current_user["username"]
             request = ask_request()
             if not request:
                 print("No tickets selected.")
                 continue
 
-            request = resolve_shortages(booking_eng, flight, request, username)
-            if request is None:
+            # Chuẩn bị yêu cầu và chọn ghế cho từng chặng trước khi xác nhận.
+            requests_by_flight = {}
+            preparation_failed = False
+
+            for flight in route_flights:
+                print(f"\nPreparing flight {flight['flight_id']}")
+                leg_request = resolve_shortages(
+                    booking_eng, flight, request.copy(), username
+                )
+                if leg_request is None: # yêu cầu đặt vé cho một chặng cụ thể
+                    preparation_failed = True
+                    break
+
+                requests_by_flight[flight["flight_id"]] = leg_request
+
+            if preparation_failed:
                 continue
 
-            tickets = ask_seats(request, history_mgr, f_id)
-            total = booking_eng.confirm_booking(flight_mgr, f_id, request)
-            if total is None:
-                print("Booking failed: seats are no longer available.")
+            # Xác nhận từng chặng. Nếu một chặng thất bại, trả lại ghế đã giữ ở chặng trước.
+            confirmed = []
+            booking_total = 0
+            booking_failed = False
+
+            for flight in route_flights:
+                flight_id = flight["flight_id"]
+                leg_request = requests_by_flight[flight_id]
+
+                #tổng số vé đặt ở từng chuyến (từng chặng)
+                leg_total = booking_eng.confirm_booking(
+                    flight_mgr, flight_id, leg_request
+                )
+                if leg_total is None:
+                    for confirmed_flight, confirmed_request in confirmed:
+                        confirmed_id = confirmed_flight["flight_id"]
+                        for ticket_class, quantity in confirmed_request.items():
+                            for _ in range(quantity):
+                                flight_mgr.release_seat_by_class(
+                                    confirmed_id, ticket_class
+                                )
+
+                    print("Booking failed: seats are no longer available.")
+                    booking_failed = True
+                    break
+
+                confirmed.append((flight, leg_request))
+                #tổng số vé đặt tổng cộng trên cả quãng đường (1 hoặc nhiều chặng bay)
+                booking_total += leg_total
+
+            if booking_failed:
                 continue
 
-            issue_tickets(booking_eng, payment_mod, history_mgr, username, flight, tickets)
-            print(f"Booking successful! Total: ${total}")
+            # Chỉ xuất vé sau khi tất cả các chặng đã được xác nhận.
+            for flight in route_flights:
+                flight_id = flight["flight_id"]
+                issue_tickets(
+                    booking_eng,
+                    payment_mod,
+                    history_mgr,
+                    username,
+                    flight,
+                    requests_by_flight[flight_id],
+                    leg="connecting",
+                )
 
+            print(f"Connecting-route booking successful! Total: ${booking_total}")
         elif choice == "4":
-            out_id = input("Outbound Flight ID: ").strip()
-            in_id = input("Inbound Flight ID: ").strip()
-            out_flight = flight_mgr.get_flight_by_id(out_id)
-            in_flight = flight_mgr.get_flight_by_id(in_id)
-            if not out_flight or not in_flight or out_id == in_id:
-                print("Invalid Flight IDs! Outbound and inbound must be two different flights.")
+            origin_code = ask_airport("Origin", flight_mgr)
+            destination_code = ask_airport("Destination", flight_mgr)
+
+            if origin_code == destination_code:
+                print("Origin and destination must be different.")
                 continue
 
-            display_flight_details([out_flight, in_flight], flight_mgr)
+            criteria = {"1": "cost", "2": "duration", "3": "segments"}
+            criterion_choice = input(
+                "Choose route: 1. Cheapest  2. Fastest  3. Fewest segments: "
+            ).strip()
+            criterion = criteria.get(criterion_choice)
+
+            if criterion is None:
+                print("Invalid criterion.")
+                continue
+
+            try:
+                results = flight_mgr.search_round_trip(
+                    origin_code, destination_code, network
+                )
+            except ValueError as error:
+                print(error)
+                continue
+
+            outbound = results[criterion]["outbound"]
+            inbound = results[criterion]["inbound"]
+
+            if outbound is None or inbound is None:
+                print("No complete round-trip route found.")
+                continue
+
+            route_plan = [
+                ("round-trip-outbound", outbound["flights"]),
+                ("round-trip-inbound", inbound["flights"]),
+            ]
+
+            for leg, flights in route_plan:
+                print(f"\n--- {leg} ---")
+                display_flight_details(flights, flight_mgr)
+
             username = user_mgr.current_user["username"]
             request = ask_request()
             if not request:
                 print("No tickets selected.")
                 continue
 
-            out_req = resolve_shortages(booking_eng, out_flight, request, username)
-            if out_req is None:
-                continue
-            in_req = resolve_shortages(booking_eng, in_flight, request, username)
-            if in_req is None:
+            prepared = []
+            preparation_failed = False
+
+            # Chuẩn bị yêu cầu và chọn ghế cho từng chặng của cả hai chiều.
+            for leg, flights in route_plan:
+                for flight in flights:
+                    print(f"\nPreparing {leg}: {flight['flight_id']}")
+                    leg_request = resolve_shortages(
+                        booking_eng, flight, request.copy(), username
+                    )
+                    if leg_request is None:
+                        preparation_failed = True
+                        break
+
+                    prepared.append({
+                        "leg": leg,
+                        "flight": flight,
+                        "request": leg_request,
+                    })
+
+                if preparation_failed:
+                    break
+
+            if preparation_failed:
                 continue
 
-            print("--- Outbound seats ---")
-            out_tickets = ask_seats(out_req, history_mgr, out_id)
-            print("--- Inbound seats ---")
-            in_tickets = ask_seats(in_req, history_mgr, in_id)
+            confirmed = []
+            booking_total = 0
+            booking_failed = False
 
-            total_out = booking_eng.confirm_booking(flight_mgr, out_id, out_req)
-            total_in = booking_eng.confirm_booking(flight_mgr, in_id, in_req)
-            if total_out is None or total_in is None:
-                print("Booking failed: seats are no longer available.")
+            for item in prepared:
+                flight = item["flight"]
+                flight_id = flight["flight_id"]
+                leg_total = booking_eng.confirm_booking(
+                    flight_mgr, flight_id, item["request"]
+                )
+
+                if leg_total is None:
+                    for confirmed_item in confirmed:
+                        confirmed_id = confirmed_item["flight"]["flight_id"]
+                        for ticket_class, quantity in confirmed_item["request"].items():
+                            for _ in range(quantity):
+                                flight_mgr.release_seat_by_class(
+                                    confirmed_id, ticket_class
+                                )
+
+                    print("Booking failed: seats are no longer available.")
+                    booking_failed = True
+                    break
+
+                confirmed.append(item)
+                booking_total += leg_total
+
+            if booking_failed:
                 continue
 
-            issue_tickets(booking_eng, payment_mod, history_mgr, username, out_flight, out_tickets, "round-trip-outbound")
-            issue_tickets(booking_eng, payment_mod, history_mgr, username, in_flight, in_tickets, "round-trip-inbound")
-            print(f"Round-trip booking successful! Total paid (5% off): ${round((total_out + total_in) * 0.95, 2)}")
+            for item in prepared:
+                issue_tickets(
+                    booking_eng,
+                    payment_mod,
+                    history_mgr,
+                    username,
+                    item["flight"],
+                    item["request"],
+                    leg=item["leg"],
+                )
+
+            print(
+                "Round-trip booking successful! "
+                f"Total paid: ${round(booking_total, 2)}"
+            )
         elif choice == "5":
             bookings = history_mgr.view_user_bookings(user_mgr.current_user["username"])
             print("My Bookings:")
@@ -257,18 +486,25 @@ def user_menu(user_mgr, flight_mgr, booking_eng, payment_mod, history_mgr):
                 print("  -", b)
             code = input("Enter ticket ID to cancel (Press Enter to return): ").strip()
             if code:
-                 ok, msg, info = history_mgr.cancel_ticket(username, code)
-                 print(msg)
-                 if ok:
-                    flight_id, ticket_class = info
-                    flight_mgr.release_seat_by_class(flight_id, ticket_class)
-                    promoted = booking_eng.promote_from_waitlist(flight_id)
-                    if promoted:
-                        print(
-                            f"[Waitlist Notice] Priority passenger '{promoted['username']}' "
-                            f"({promoted['ticket_class']}, {promoted['quantity']} ticket(s)) "
-                            f"has been promoted for flight {flight_id}!"
-                        )
+                ok, msg, info = history_mgr.cancel_ticket(username, code)
+                print(msg)
+                if not ok:
+                    continue
+                flight_id, ticket_class = info
+                flight_mgr.release_seat_by_class(flight_id, ticket_class)
+                promoted = booking_eng.promote_from_waitlist(flight_id)
+                flight = flight_mgr.get_flight_by_id(flight_id)
+                print(
+                    f"Available {ticket_class} seats on {flight_id}: "
+                    f"{flight['seat_classes'][ticket_class]['seats']}"
+                )
+                if promoted:
+                    message = (
+                        f"Waitlist update for flight {flight_id}: "
+                        "your request was selected. Please use option 3 / 4 to try booking; "
+                        "seat availability may have changed."
+                    )
+                    add_notification(notifications, promoted["username"], message)
 
         elif choice == "7":
             user_mgr.current_user = None
@@ -280,7 +516,7 @@ def run_demo():
     booking_eng = BookingEngineModule()
     payment_mod = PaymentAndTicketModule()
 
-    flight_mgr.load_flights_from_file()
+    flight_mgr.load_flights_from_file(history_mgr=history_mgr)
 
     curr = flight_mgr.flights_list.head
     flight = None
@@ -293,8 +529,8 @@ def run_demo():
     if flight is None:
         raise RuntimeError("No flights with available seats were found.")
 
-    request = booking_eng.select_seat(
-        flight["flight_id"], "DEMO-1", "demo_user"
+    request = booking_eng.select_ticket (
+        flight["flight_id"], "demo_user", "economy",
     )
     processed = booking_eng.process_booking_queue()
     if not processed:
@@ -308,7 +544,6 @@ def run_demo():
 
     print("Demo booking successful!")
     print(f"Flight: {flight['flight_id']}")
-    print(f"Seat: {request['seat_number']}")
     print(f"Amount: {flight['price']} VND")
     print(f"Ticket: {ticket}")
 

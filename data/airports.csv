@@ -1,18 +1,18 @@
-airport_code,airport_name
-HAN,Noi Bai International Airport
-SGN,Tan Son Nhat International Airport
-DAD,Da Nang International Airport
-CXR,Cam Ranh International Airport
-PQC,Phu Quoc International Airport
-HPH,Cat Bi International Airport
-VII,Vinh International Airport
-HUI,Phu Bai International Airport
-SIN,Singapore Changi Airport
-ICN,Incheon International Airport
-NRT,Narita International Airport
-HND,Haneda International Airport
-KIX,Kansai International Airport
-HKG,Hong Kong International Airport
-BKK,Suvarnabhumi Airport
-DOH,Hamad International Airport
-DXB,Dubai International Airport
+airport_code,airport_name,airport_id
+HAN,Noi Bai International Airport,1
+SGN,Tan Son Nhat International Airport,2
+DAD,Da Nang International Airport,3
+CXR,Cam Ranh International Airport,4
+PQC,Phu Quoc International Airport,5
+HPH,Cat Bi International Airport,6
+VII,Vinh International Airport,7
+HUI,Phu Bai International Airport,8
+SIN,Singapore Changi Airport,9
+ICN,Incheon International Airport,10
+NRT,Narita International Airport,11
+HND,Haneda International Airport,12
+KIX,Kansai International Airport,13
+HKG,Hong Kong International Airport,14
+BKK,Suvarnabhumi Airport,15
+DOH,Hamad International Airport,16
+DXB,Dubai International Airport,17

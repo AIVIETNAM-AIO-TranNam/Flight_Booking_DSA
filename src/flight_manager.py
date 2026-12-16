@@ -3,7 +3,7 @@ from src.models import SinglyLinkedList, HashTable, Trie
 
 class FlightManagementModule:
     TICKET_MULTIPLIERS = {
-        "promotional": 0.8,
+        "promotional": 0.8,     #weight of each ticket type in comparision with base price
         "economy": 1.0,
         "flexible": 1.3,
         "business": 2.0
@@ -11,6 +11,7 @@ class FlightManagementModule:
 
     def __init__(self, filepath="data/flights.csv", airports_filepath="data/airports.csv"):
         self.flights_list = SinglyLinkedList()
+        self.airport_ids = HashTable()
         self.airports_map = HashTable()
         self.flights_map = HashTable()   
         self.airport_trie = Trie()
@@ -21,14 +22,14 @@ class FlightManagementModule:
         target_path = filepath or self.airports_filepath
         try:
             with open(target_path, "r", encoding="utf-8", newline="") as f:
-                reader = csv.reader(f)
+                reader = csv.DictReader(f)
                 for row in reader:
-                    if not row or row[0].lower() in ("airport_code", "code", "iata"):
-                        continue
-                    if len(row) >= 2:
-                        code = row[0].strip().upper()
-                        self.airports_map.insert(code, row[1].strip())
-                        self.airport_trie.insert(code)
+                    code = row["airport_code"].strip().upper()
+                    airport_id = int(row["airport_id"])
+
+                    self.airports_map.insert(code, row["airport_name"].strip())
+                    self.airport_ids.insert(code, airport_id)
+                    self.airport_trie.insert(code)
         except FileNotFoundError:
             pass
 
@@ -58,54 +59,64 @@ class FlightManagementModule:
             for row in reader:
                 if not row or row[0] == "flight_id":
                     continue
-                if len(row) not in (7, 8):
+                if not len(row) == 7:
                     raise ValueError(
                         f"Unexpected flight row with {len(row)} columns: {row}"
                     )
 
-                base_price = float(row[5])
-                avail_seats = int(row[6])
+                base_price = float(row[4])
+                avail_seats = int(row[5])
                 flight = {
                     "flight_id": row[0],
-                    "origin": row[1],
-                    "destination": row[2],
-                    "depart_time": row[3],
-                    "arrive_time": row[4],
+                    "origin_id": int(row[1]),
+                    "destination_id": int(row[2]),
+                    "flight_time": int(row[3]),
                     "price": base_price,
+                    "total_seats": int(row[6]),
                     "available_seats": avail_seats,
                     "seat_classes": self._build_seat_classes(avail_seats, base_price)
                 }
-                if len(row) == 8:
-                    flight["total_seats"] = int(row[7])
                 self.flights_list.append(flight)
                 self.flights_map.insert(flight["flight_id"], flight)
 
-    def search_flights(self, origin, destination, date):
+    def search_flights(self, origin_code, destination_code):
+        origin_id = self.airport_ids.get(origin_code.strip().upper())
+        destination_id = self.airport_ids.get(destination_code.strip().upper())
+
+        if origin_id is None or destination_id is None:
+            raise ValueError(f"Unknown airport: {origin_code} or {destination_code}")
+
         results = []
         curr = self.flights_list.head
         while curr:
-            f = curr.data
-            if (f["origin"].lower() == origin.lower() and 
-                f["destination"].lower() == destination.lower() and 
-                date in f["depart_time"]):
-                results.append(f)
+            flight= curr.data
+            if (flight["origin_id"] == origin_id and flight["destination_id"] == destination_id):
+                results.append(flight)
             curr = curr.next
         return results
 
-    def search_round_trip(self, origin, destination, depart_date, return_date):
-        outbound_flights = self.search_flights(origin, destination, depart_date)
-        inbound_flights = self.search_flights(destination, origin, return_date)
+    def search_round_trip(self, origin_code, destination_code, network):
+        origin_id = self.airport_ids.get(origin_code.strip().upper())
+        destination_id = self.airport_ids.get(destination_code.strip().upper())
 
-        if depart_date == return_date and outbound_flights:
-            earliest_arrive = min(f["arrive_time"] for f in outbound_flights)
-            inbound_flights = [
-                f for f in inbound_flights if f["depart_time"] > earliest_arrive
-            ]
+        if origin_id is None or destination_id is None:
+            raise ValueError(
+                f"Unknown airport: {origin_code} or {destination_code}"
+            )
 
-        return {
-            "outbound": self.sort_flights_by_price(outbound_flights),
-            "inbound": self.sort_flights_by_price(inbound_flights)
-        }
+        results = {}
+
+        for criterion in ("cost", "duration", "segments"):
+            results[criterion] = {
+                "outbound": network.find_route(
+                    origin_id, destination_id, criterion
+                ),
+                "inbound": network.find_route(
+                    destination_id, origin_id, criterion
+                ),
+            }
+
+        return results
 
     def get_flight_by_id(self, flight_id):
         return self.flights_map.get(flight_id)

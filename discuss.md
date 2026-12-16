@@ -74,3 +74,19 @@
             + Bổ sung hàm promote_from_waitlist(flight_id) để tự động lấy hành khách ưu tiên cao nhất khi có ghế trống.
         - Cập nhật src/user_manager.py:
             + Tối ưu HashTable với capacity=1009, chuẩn hóa input và hỗ trợ đọc users.csv linh hoạt (>= 3 cột).
+# 15/12:
+    Nam: 
+    - find the shortest(ít chặng nhất)/cheapest route: DFS, BFS, dijkstra
+    • Phát triển Mô-đun Đồ thị có hướng (Danh sách kề) & Thuật toán A*/Dijkstra cho nối chuyến:
+        + thay đổi features (trong file flights.csv)(cần thay đổi các phần liên quan ở các file khác nữa): 
+            ++ bỏ thời gian khởi hành, thời gian đến => thay bằng thời gian bay bao lâu?
+        + sử dụng thuật toán dijkstra, bfs cho 3 tình huống (tối ưu về thời gian / chi phí / số chặng bay (theo lựa chọn của khách hàng))
+    • Bổ sung CTDL Dual-Stack hỗ trợ Hoàn tác (Undo/Redo).
+   ## ==> ko thêm các hàm và tính năng liên quan đến CTDL này (đơn giản hóa bài toán)
+   
+# các việc cần phải làm (17/12 - 19/12) (thứ 5 - thứ 7)
+   1, chạy test để đo độ phức tạp thời gian thực nghiệm (phải nhờ AI tạo thêm các file dữ liệu với nhiều dữ liệu hơn (tăng theo cấp 10, 100 so với hiện tại) (có lẽ nên test trên file .ipynb thay vì .py) & vẽ architecture, user flow  
+   2, viết report (dùng latex)
+   3, chuẩn bị slide
+   4, photo final report
+# chủ nhật (20/12): review lại và luyện tập thuyết trình cả nhóm (qua gg meet)
