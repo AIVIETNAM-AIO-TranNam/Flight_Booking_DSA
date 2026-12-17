@@ -52,7 +52,7 @@ class FlightManagementModule:
             "business": {"seats": biz, "price": round(base_price * 2.0, 2)},
         }
 
-    def load_flights_from_file(self, filepath=None):
+    def load_flights_from_file(self, filepath=None, history_mgr=None):
         target_path = filepath or self.filepath
         with open(target_path, "r", encoding="utf-8", newline="") as f:
             reader = csv.reader(f)
@@ -66,15 +66,32 @@ class FlightManagementModule:
 
                 base_price = float(row[4])
                 avail_seats = int(row[5])
+                total_seats = int(row[6])
+                seat_classes = self._build_seat_classes(total_seats, base_price)
+
+                if history_mgr is not None:
+                    sold_by_class = history_mgr.count_tickets_by_class(row[0])
+                    for ticket_class, sold in sold_by_class.items():
+                        remaining = seat_classes[ticket_class]["seats"] - sold
+                        if remaining < 0:
+                            raise ValueError(
+                                f"Booking history exceeds {ticket_class} capacity "
+                                f"for flight {row[0]}."
+                            )
+                        seat_classes[ticket_class]["seats"] = remaining
+                    avail_seats = sum(
+                        details["seats"] for details in seat_classes.values()
+                    )
+
                 flight = {
                     "flight_id": row[0],
                     "origin_id": int(row[1]),
                     "destination_id": int(row[2]),
                     "flight_time": int(row[3]),
                     "price": base_price,
-                    "total_seats": int(row[6]),
+                    "total_seats": total_seats,
                     "available_seats": avail_seats,
-                    "seat_classes": self._build_seat_classes(avail_seats, base_price)
+                    "seat_classes": seat_classes
                 }
                 self.flights_list.append(flight)
                 self.flights_map.insert(flight["flight_id"], flight)

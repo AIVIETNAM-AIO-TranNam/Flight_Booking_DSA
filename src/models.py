@@ -6,16 +6,95 @@ class Node:
 class SinglyLinkedList:
     def __init__(self):
         self.head = None
+        self.tail = None
 
     def append(self, data):
         new_node = Node(data)
         if not self.head:
+            self.head = self.tail = new_node
+            return
+        self.tail.next = new_node
+        self.tail = new_node
+
+    def popleft(self):
+        if self.head is None:
+            return None
+
+        data = self.head.data
+        self.head = self.head.next
+        if self.head is None:
+            self.tail = None
+        return data
+
+
+class SinglyLinkedListWithoutTail:
+    def __init__(self, values=()):
+        self.head = None
+        previous = None
+        for data in values:
+            new_node = Node(data)
+            if previous is None:
+                self.head = new_node
+            else:
+                previous.next = new_node
+            previous = new_node
+
+    def append(self, data):
+        new_node = Node(data)
+        if self.head is None:
             self.head = new_node
             return
-        curr = self.head
-        while curr.next:
-            curr = curr.next
-        curr.next = new_node
+
+        current = self.head
+        while current.next:
+            current = current.next
+        current.next = new_node
+
+    def popleft(self):
+        if self.head is None:
+            return None
+
+        data = self.head.data
+        self.head = self.head.next
+        return data
+
+
+class DoublyNode:
+    def __init__(self, data):
+        self.data = data
+        self.previous = None
+        self.next = None
+
+
+class DoublyLinkedList:
+    def __init__(self):
+        self.head = None
+        self.tail = None
+        self.size = 0
+
+    def append(self, data):
+        new_node = DoublyNode(data)
+        if self.tail is None:
+            self.head = self.tail = new_node
+        else:
+            new_node.previous = self.tail
+            self.tail.next = new_node
+            self.tail = new_node
+        self.size += 1
+
+    def popleft(self):
+        if self.head is None:
+            return None
+
+        data = self.head.data
+        self.head = self.head.next
+        if self.head is None:
+            self.tail = None
+        else:
+            self.head.previous = None
+        self.size -= 1
+        return data
+
 
 class HashTable:
     def __init__(self, capacity=16):

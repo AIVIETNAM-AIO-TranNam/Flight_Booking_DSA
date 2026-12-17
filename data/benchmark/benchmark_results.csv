@@ -1,0 +1,81 @@
+benchmark,algorithm,N,E,time_complexity,median_seconds,repeats
+flight ID lookup,Singly Linked List linear (tail hit),100,,Θ(N),1.34e-05,5
+flight ID lookup,HashTable get (project),100,,Θ(1),1.30001e-06,7
+flight ID lookup,Python dict get (reference),100,,Θ(1),4.00003e-07,7
+flight ID lookup,Singly Linked List linear (tail hit),1000,,Θ(N),6.49e-05,5
+flight ID lookup,HashTable get (project),1000,,Θ(1),7.00005e-07,7
+flight ID lookup,Python dict get (reference),1000,,Θ(1),2.00002e-07,7
+flight ID lookup,Singly Linked List linear (tail hit),10000,,Θ(N),0.0011083,5
+flight ID lookup,HashTable get (project),10000,,Θ(1),8.00006e-07,7
+flight ID lookup,Python dict get (reference),10000,,Θ(1),3.00002e-07,7
+flight ID lookup,Singly Linked List linear (tail hit),100000,,Θ(N),0.0108322,5
+flight ID lookup,HashTable get (project),100000,,Θ(1),8.00006e-07,7
+flight ID lookup,Python dict get (reference),100000,,Θ(1),3.00002e-07,7
+user lookup,Singly Linked List linear (tail hit),100,,Θ(N),7.1e-06,5
+user lookup,HashTable get (project),100,,Θ(1),7.00005e-07,7
+user lookup,Python dict get (reference),100,,Θ(1),2.00002e-07,7
+user lookup,Singly Linked List linear (tail hit),1000,,Θ(N),0.0001048,5
+user lookup,HashTable get (project),1000,,Θ(1),6.00005e-07,7
+user lookup,Python dict get (reference),1000,,Θ(1),2.00002e-07,7
+user lookup,Singly Linked List linear (tail hit),10000,,Θ(N),0.000974,5
+user lookup,HashTable get (project),10000,,Θ(1),7.00005e-07,7
+user lookup,Python dict get (reference),10000,,Θ(1),3.00002e-07,7
+user lookup,Singly Linked List linear (tail hit),100000,,Θ(N),0.0116315,5
+user lookup,HashTable get (project),100000,,Θ(1),7.00005e-07,7
+user lookup,Python dict get (reference),100000,,Θ(1),3.00002e-07,7
+sort,Merge Sort (project),100,,Θ(N log N),0.0002969,5
+sort,Quick Sort (benchmark),100,,Θ(N log N),0.0001342,5
+sort,Bubble Sort (benchmark),100,,Θ(N²),0.0009972,5
+sort,Merge Sort (project),1000,,Θ(N log N),0.002769,5
+sort,Quick Sort (benchmark),1000,,Θ(N log N),0.0013472,5
+sort,Bubble Sort (benchmark),1000,,Θ(N²),0.11161,5
+sort,Merge Sort (project),10000,,Θ(N log N),0.0657702,5
+sort,Quick Sort (benchmark),10000,,Θ(N log N),0.0299912,5
+sort,Merge Sort (project),100000,,Θ(N log N),0.742387,3
+sort,Quick Sort (benchmark),100000,,Θ(N log N),0.457342,3
+waitlist enqueue,Max-Heap Priority Queue,100,,O(N log N),0.0004409,5
+waitlist dequeue,Max-Heap Priority Queue,100,,Θ(N log N),0.0005567,5
+waitlist enqueue,Queue FIFO,100,,Θ(N),0.000117,5
+waitlist dequeue,Queue FIFO,100,,Θ(N),6.16e-05,5
+waitlist enqueue,DoublyLinkedList FIFO,100,,Θ(N),0.0001182,5
+waitlist dequeue,DoublyLinkedList FIFO,100,,Θ(N),5.93e-05,5
+waitlist enqueue,SinglyLinkedList (no tail),100,,Θ(N²),0.0004666,5
+waitlist dequeue,SinglyLinkedList (no tail),100,,Θ(N),5.65e-05,5
+waitlist enqueue,Max-Heap Priority Queue,1000,,O(N log N),0.0041779,5
+waitlist dequeue,Max-Heap Priority Queue,1000,,Θ(N log N),0.008034,5
+waitlist enqueue,Queue FIFO,1000,,Θ(N),0.0008688,5
+waitlist dequeue,Queue FIFO,1000,,Θ(N),0.0005772,5
+waitlist enqueue,DoublyLinkedList FIFO,1000,,Θ(N),0.0008987,5
+waitlist dequeue,DoublyLinkedList FIFO,1000,,Θ(N),0.0005392,5
+waitlist enqueue,SinglyLinkedList (no tail),1000,,Θ(N²),0.0286425,5
+waitlist dequeue,SinglyLinkedList (no tail),1000,,Θ(N),0.0004852,5
+waitlist enqueue,Max-Heap Priority Queue,10000,,O(N log N),0.073523,3
+waitlist dequeue,Max-Heap Priority Queue,10000,,Θ(N log N),0.103089,3
+waitlist enqueue,Queue FIFO,10000,,Θ(N),0.009892,3
+waitlist dequeue,Queue FIFO,10000,,Θ(N),0.0042957,3
+waitlist enqueue,DoublyLinkedList FIFO,10000,,Θ(N),0.0106314,3
+waitlist dequeue,DoublyLinkedList FIFO,10000,,Θ(N),0.0058748,3
+waitlist enqueue,SinglyLinkedList (no tail),10000,,Θ(N²),2.66103,1
+waitlist dequeue,SinglyLinkedList (no tail),10000,,Θ(N),0.0039993,3
+waitlist enqueue,Max-Heap Priority Queue,100000,,O(N log N),0.937096,1
+waitlist dequeue,Max-Heap Priority Queue,100000,,Θ(N log N),1.29686,1
+waitlist enqueue,Queue FIFO,100000,,Θ(N),0.1926,1
+waitlist dequeue,Queue FIFO,100000,,Θ(N),0.0460371,1
+waitlist enqueue,DoublyLinkedList FIFO,100000,,Θ(N),0.219221,1
+waitlist dequeue,DoublyLinkedList FIFO,100000,,Θ(N),0.0582558,1
+waitlist dequeue,SinglyLinkedList (no tail),100000,,Θ(N),0.0337161,1
+directed graph search,Dijkstra (min cost),2,5,O((V+E) log V),1.0167e-05,7
+directed graph search,BFS (min segments),2,5,Θ(V+E),8.613e-06,7
+directed graph search,DFS (reachability),2,5,Θ(V+E),3.509e-06,7
+directed graph search,Dijkstra (min cost),5,14,O((V+E) log V),2.3175e-05,7
+directed graph search,BFS (min segments),5,14,Θ(V+E),6.906e-06,7
+directed graph search,DFS (reachability),5,14,Θ(V+E),4.957e-06,7
+directed graph search,Dijkstra (min cost),9,32,O((V+E) log V),2.8193e-05,7
+directed graph search,BFS (min segments),9,32,Θ(V+E),1.2326e-05,7
+directed graph search,DFS (reachability),9,32,Θ(V+E),3.841e-06,7
+directed graph search,Dijkstra (min cost),13,60,O((V+E) log V),7.1825e-05,7
+directed graph search,BFS (min segments),13,60,Θ(V+E),2.4408e-05,7
+directed graph search,DFS (reachability),13,60,Θ(V+E),9.826e-06,7
+directed graph search,Dijkstra (min cost),17,100,O((V+E) log V),9.8417e-05,7
+directed graph search,BFS (min segments),17,100,Θ(V+E),3.2523e-05,7
+directed graph search,DFS (reachability),17,100,Θ(V+E),5.561e-06,7

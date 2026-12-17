@@ -83,6 +83,22 @@
         + sử dụng thuật toán dijkstra, bfs cho 3 tình huống (tối ưu về thời gian / chi phí / số chặng bay (theo lựa chọn của khách hàng))
     • Bổ sung CTDL Dual-Stack hỗ trợ Hoàn tác (Undo/Redo).
    ## ==> ko thêm các hàm và tính năng liên quan đến CTDL này (đơn giản hóa bài toán)
+
+# YÊU CẦU CỦA THẦY:
+- BÁO CÁO: 
+    + Tính toán độ phức tạp thời gian 
+    + Có phần thử nghiệm, vẽ đồ thị phân tích độ phức tạp thời gian đối với các lần chạy
+- SlIDE:
+    + Ít chữ, nhiều hình ảnh thể hiện quá trình thử nghiệm, làm việc thật
+    + Các biểu đồ thể hiện cấu trúc, kiến trúc dự án
+
+
+        promo = int(total_avail * 0.2)
+        econ = int(total_avail * 0.4)
+        flex = int(total_avail * 0.25)
+        biz = total_avail - (promo + econ + flex)
+
+        CLASSES = ("promotional", "economy", "flexible", "business")
    
 # các việc cần phải làm (17/12 - 19/12) (thứ 5 - thứ 7)
    1, chạy test để đo độ phức tạp thời gian thực nghiệm (phải nhờ AI tạo thêm các file dữ liệu với nhiều dữ liệu hơn (tăng theo cấp 10, 100 so với hiện tại) (có lẽ nên test trên file .ipynb thay vì .py) & vẽ architecture, user flow  

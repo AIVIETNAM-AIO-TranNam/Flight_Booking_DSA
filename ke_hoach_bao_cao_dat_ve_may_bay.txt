@@ -1,0 +1,153 @@
+﻿HỆ THỐNG ĐẶT VÉ MÁY BAY | KẾ HOẠCH BÀI BÁO CÁO & PHÂN CÔNG TỔNG THỂ
+KẾ HOẠCH NỘI DUNG & PHÂN CÔNG ĐÓNG GÓP BÁO CÁO
+Đề tài: Kế thừa, Đánh giá & Tối ưu Hệ thống Đặt vé Máy bay (Cấu trúc Dữ liệu & Giải thuật)
+MỤC TIÊU TỔNG QUAN KHỦNG KẾ HOẠCH:
+Tài liệu này đề xuất cấu trúc bài báo cáo chuẩn mực 6 chương cho Nhóm (Nam - Leader, Dương, Bảo, Trọng), đáp ứng 100% hai yêu cầu bắt buộc của Giảng viên: (1) Tính toán độ phức tạp thời gian Big-O lý thuyết, (2) Thử nghiệm đo đạc thực nghiệm và vẽ biểu đồ hiệu năng. Tài liệu phân tích rõ những gì hệ thống hiện tại đã làm được, những điểm cần nâng cấp/sửa lỗi, và bảng phân công công việc cân bằng tuyệt đối 25% cho mỗi thành viên.
+	
+
+PHẦN 1: CẤU TRÚC NỘI DUNG BÀI BÁO CÁO & HƯỚNG DẪN LOGIC THỰC HIỆN
+Để báo cáo đạt điểm tối đa và khẳng định tính độc lập, khoa học so với các nhóm khác, nội dung bài báo cáo được triển khai theo mạch 6 chương có tính logic cao từ tổng quan nghiệp vụ, cơ sở lý thuyết toán học, đến thử nghiệm thực nghiệm và chi tiết cài đặt mã nguồn.
+Chương 1: Tổng quan về Hệ thống Đặt vé Máy bay
+• Hướng dẫn logic làm từng phần:
+  - 1.1 Đặt vấn đề & Bối cảnh: Trình bày quy mô giao dịch hàng không hiện đại, tính cấp thiết của việc tối ưu hóa thời gian phản hồi khi lượng dữ liệu chuyến bay/hành khách bùng nổ.
+ - 1.2 Mục tiêu đề tài: Khẳng định rõ mục tiêu kép: (1) Xây dựng hệ thống quản lý giao dịch In-memory kết hợp file lưu trữ phẳng; (2) Tự định nghĩa 100% Cấu trúc Dữ liệu (CTDL) & Giải thuật để đánh giá độ phức tạp lý thuyết lẫn thực nghiệm.
+ - 1.3 Phạm vi & Ràng buộc: Giới hạn hệ thống trên giao diện dòng lệnh (CLI), quản lý dữ liệu trong bộ nhớ RAM và đồng bộ CSV; nêu rõ các yếu tố nằm ngoài phạm vi (không dùng CSDL quan hệ, không làm web/app GUI).
+ - 1.4 Bảng phân công nhiệm vụ: Trình bày bảng vai trò 4 thành viên (Nam, Dương, Bảo, Trọng) với tỉ lệ đóng góp đồng đều 25%.
+Chương 2: Phân tích Yêu cầu và Nghiệp vụ Hệ thống
+• Hướng dẫn logic làm từng phần:
+  - 2.1 Mô tả Bài toán & Quy trình Nghiệp vụ (End-to-End): Mô tả luồng xử lý 6 giai đoạn: Nạp dữ liệu CSV -> Đăng ký/Xác thực -> Tìm kiếm chuyến bay (1 chiều & khứ hồi) -> Đặt chỗ & Hàng chờ ưu tiên (Waitlist) -> Thanh toán & Cấp mã vé (TKT-XXXXXX) -> Kiểm tra trùng ghế & Hủy vé.
+ - 2.2 Các Chức năng Cốt lõi (Use Cases): Chi tiết hóa danh mục 8 use cases chuẩn (F1: Quản lý chuyến bay, F2: Đặt/Hủy vé, F3: Tra cứu theo mã, F4: Danh sách chờ, F5: Sắp xếp hiển thị, F6: Nối chuyến đa chặng/khứ hồi, F7: Hoàn tác Undo/Redo, F8: Lưu & Nạp CSV).
+ - 2.3 Ràng buộc Dữ liệu & Phân cấp Hạng ghế: Mô tả quy tắc 4 hạng ghế (Business, Flexible, Economy, Promotional) với tỉ lệ phân bổ ghế và hệ số giá vé khác nhau (`_build_seat_classes`).
+ - 2.4 Mô hình Dữ liệu Đầu vào / Đầu ra: Mô tả cấu trúc các file CSV (`users.csv`, `flights.csv`, `airports.csv`, `bookings.csv`) và các ràng buộc khóa chính/khóa ngoại.
+Chương 3: Thiết kế Cấu trúc Dữ liệu & Tính toán Độ phức tạp Lý thuyết (Trọng tâm Yêu cầu 1)
+• Hướng dẫn logic làm từng phần:
+  - 3.1 Phương pháp luận Phân tích Độ phức tạp: Định nghĩa các ký hiệu Big-O, Big-Omega, Big-Theta; nguyên tắc đánh giá Best Case, Average Case, Worst Case.
+ - 3.2 Tra cứu Chuyến bay & Người dùng (Hash Table & Trie): Phân tích chi tiết toán học hàm băm Polynomial Rolling Hash và cơ chế Chaining giải quyết đụng độ. Chứng minh T(N) = O(1) average, O(N) worst case. Phân tích Cây tiền tố Trie cho tự động gợi ý mã sân bay/hành khách với O(L).
+ - 3.3 Danh sách Chờ Ưu tiên (Max-Heap Priority Queue): Phân tích cây nhị phân hoàn chỉnh lưu trong mảng động. Chứng minh thao tác `shift_up` và `shift_down` mất O(log N) theo chiều cao cây. Giải thích công thức tính điểm ưu tiên phân cấp 4 hạng ghế (Business 40 -> Promotional 10).
+ - 3.4 Sắp xếp Giá vé (Merge Sort): Phân tích phương pháp Chia để trị (Divide and Conquer). Chứng minh phương trình đệ quy T(N) = 2T(N/2) + O(N) dẫn đến độ phức tạp O(N log N) ổn định trong mọi trường hợp.
+ - 3.5 Tìm Lộ trình Nối chuyến (Directed Graph & Dijkstra/BFS): Phân tích Đồ thị có hướng dạng Danh sách kề. Chứng minh thuật toán Dijkstra kết hợp Min-Heap đạt độ phức tạp O((V + E) log V).
+ - 3.6 Bảng Tổng hợp Độ phức tạp Lý thuyết: Bảng đối chiếu tất cả CTDL tự chọn với các phương án thay thế.
+Chương 4: Thực nghiệm, Đo đạc và Vẽ Đồ thị Hiệu năng (Trọng tâm Yêu cầu 2)
+• Hướng dẫn logic làm từng phần:
+  - 4.1 Môi trường & Bộ Dữ liệu Thử nghiệm: Thuyết minh cấu hình phần cứng/phần mềm. Xây dựng bộ sinh dữ liệu tự động với quy mô N in {10^2, 10^3, 10^4, 10^5, 10^6}.
+ - 4.2 Phương pháp Đo Thời gian Thực thi: Sử dụng thư viện `time.perf_counter()` (Python) hoặc `std::chrono` (C++) để đo thời gian chính xác ở cấp độ microsecond.
+ - 4.3 Trực quan hóa Biểu đồ Hiệu năng (Vẽ bằng Matplotlib/Excel): Đưa vào bài báo cáo 4 biểu đồ trực quan:
+     + Biểu đồ 1: Thời gian tra cứu Hash Table vs Linear Search trên Linked List theo N.
+     + Biểu đồ 2: Thời gian sắp xếp Merge Sort vs Quick Sort vs Bubble Sort theo N.
+     + Biểu đồ 3: Thời gian chèn/rút khỏi Max-Heap Priority Queue theo số lượng người chờ.
+     + Biểu đồ 4: Thời gian tìm đường đi Dijkstra/BFS/DFS  trên Đồ thị theo số đỉnh V và cạnh E.
+ - 4.4 Đánh giá Mức độ Khớp giữa Lý thuyết và Thực nghiệm: Phân tích lý do vì sao đường cong thực nghiệm trùng khớp hoặc sai lệch so với đường tiệm cận Big-O lý thuyết (ảnh hưởng của bộ nhớ Cache CPU, phân bổ RAM, tần suất đụng độ băm).
+Chương 5: Thiết kế Hệ thống và Chi tiết Cài đặt Mã nguồn
+• Hướng dẫn logic làm từng phần:
+  - 5.1 Kiến trúc Mô-đun Phần mềm: Trình bày sơ đồ tương tác giữa 6 tệp mã nguồn (`models.py`, `user_manager.py`, `flight_manager.py`, `booking_engine.py`, `payment_module.py`, `history_module.py`).
+ - 5.2 Bảng Đặc tả Kỹ thuật Input/Output: Trình bày chi tiết bảng mô tả tham số đầu vào, kiểu dữ liệu, giá trị trả về và mô tả chức năng cho tất cả các class/hàm trong hệ thống.
+ - 5.3 Minh họa Mã nguồn CTDL Tự định nghĩa (Custom Snippets): Trích dẫn các đoạn code cốt lõi của `HashTable`, `PriorityQueue` Max-Heap, `Merge Sort`, `SinglyLinkedList` để làm bằng chứng chứng minh tự viết 100% không dùng STL.
+ - 5.4 Xử lý Đồng bộ File CSV (Persistence I/O): Cơ chế Serialize/Deserialize dữ liệu giữa RAM và các file CSV.
+Chương 6: Kết luận và Hướng phát triển
+• Hướng dẫn logic làm từng phần:
+  - 6.1 Tổng kết Kết quả Đạt được: Khẳng định hoàn thành 100% các mục tiêu về chức năng, tối ưu hóa CTDL và phân tích hiệu năng.
+ - 6.2 Hạn chế Tồn tại: Đánh giá thẳng thắn các giới hạn về giao diện Console/CLI, chưa hỗ trợ xử lý đa luồng (Multi-threading).
+ - 6.3 Hướng Phát triển Mở rộng: Đề xuất chuyển đổi sang CSDL quan hệ (PostgreSQL/MySQL), phát triển RESTful API và giao diện Web/App GUI.
+________________
+
+
+PHẦN 2: PHÂN TÍCH CHI TIẾT THEO MẠCH 6 CHƯƠNG
+Đối chiếu giữa tài liệu mã nguồn hiện tại của Nhóm (file Tai_Lieu_Phan_Tich_Du_An_Dat_Ve_May_Bay.docx) và khung báo cáo chuẩn mực, dưới đây là đánh giá chi tiết về những gì nhóm đã hoàn thành xuất sắc và các điểm cần cải thiện/điều chỉnh kỹ thuật.
+Chương Báo Cáo
+	Những Giữ / Đã Làm Được [ĐẠT]
+	Những Cần Điều Chỉnh / Cải Thiện [CẦN NÂNG CẤP]
+	Chương 1:
+Tổng Quan
+	• Đã kiến trúc mô-đun hóa bài bản với 6 tệp mã nguồn độc lập.
+• Xác định rõ mô hình In-memory kết hợp file lưu trữ phẳng CSV.
+	• Bổ sung Bảng phân công nhiệm vụ 4 thành viên (mỗi người đóng góp 25%).
+• Nhấn mạnh mục tiêu kép: Ứng dụng chạy thực tế + Phân tích độ phức tạp Big-O & Benchmark đồ thị.
+	Chương 2:
+Phân Tích Nghiệp Vụ
+	• Đã xây dựng luồng nghiệp vụ 6 giai đoạn (End-to-End) hoàn chỉnh từ nạp dữ liệu đến sinh mã vé TKT.
+• Đã phân cấp 4 hạng ghế với hệ số giá và tỉ lệ phân bổ ghế.
+	• Đề xuất phương án sửa lỗi I/O đọc lặp file ở `history_module.py` (`add_booking_to_history`).
+• Trực quan hóa Sơ đồ Luồng Dữ liệu (DFD) giữa các file CSV.
+	Chương 3:
+Lựa Chọn CTDL & Big-O
+	• Đã tự viết 4 CTDL lõi trong `models.py`: `HashTable`, `SinglyLinkedList`, `Queue`, `PriorityQueue` Max-Heap.
+• Đã tự cài đặt thuật toán `Merge Sort` cho giá vé.
+	• Tối ưu `Queue.dequeue()`: Chuyển từ `pop(0)` mảng (O(N)) sang Danh sách liên kết đơn con trỏ (O(1)).
+• Bổ sung Đồ thị có hướng Dijkstra cho nối chuyến.
+• Trình bày chứng minh toán học Big-O cho Best/Average/Worst.
+	Chương 4:
+Thử Nghiệm & Đồ Thị
+	• Đã có file Jupyter Notebook (`.ipynb`) xử lý dữ liệu và bảng ước lượng độ phức tạp thời gian lý thuyết.
+	• Xây dựng kịch bản Benchmark đo thời gian chạy bằng `time.perf_counter()` với N in {10^2 ... 10^6}.
+• Trực quan hóa và đưa 4 Biểu đồ hiệu năng vào báo cáo.
+• Nhận xét độ khớp giữa thực nghiệm và tiệm cận lý thuyết.
+	Chương 5:
+Cài Đặt Mã Nguồn
+	• Đã lập bảng đặc tả Input/Output kỹ thuật vô cùng chi tiết cho tất cả các class/hàm ở 6 mô-đun.
+	• Giữ nguyên bảng đặc tả Input/Output xuất sắc này.
+• Trích dẫn các đoạn Snippet Code cốt lõi tự định nghĩa làm bằng chứng chứng minh 100% không dùng STL.
+	Chương 6:
+Kết Luận
+	• Tổng kết được mô hình hệ thống In-memory kết hợp lưu trữ file CSV.
+	• Đánh giá thẳng thắn các điểm yếu về hiệu năng cũ (thao tác `pop(0)`) và giao diện CLI.
+• Đề xuất lộ trình nâng cấp lên CSDL quan hệ, RESTful API và Web App.
+	
+
+________________
+
+
+PHẦN 3: KẾ HOẠCH PHÂN CÔNG CÔNG VIỆC TÂN TRANG & VIẾT BÁO CÁO
+Để đảm bảo nguyên tắc công bằng, hệ thống và đảm bảo mỗi thành viên có mức độ đóng góp đồng đều 25% (về cả khối lượng lập trình/tối ưu mã nguồn lẫn khối lượng viết báo cáo), nhóm phân chia công việc chi tiết như sau:
+Thành Viên & Vai Trò
+	Nhiệm Vụ Lập Trình & Tối Ưu Mã Nguồn
+	Nhiệm Vụ Viết Bài Báo Cáo (Theo Chương)
+	Tỉ Lệ Đóng Góp
+	NAM
+(Leader)
+	• Phát triển Mô-đun Đồ thị có hướng (Danh sách kề) & Thuật toán A*/Dijkstra cho nối chuyến.
+• Quản lý tiến độ chung của dự án.
+	• Soạn thảo Chương 1 (Tổng quan & Phân công).
+• Soạn thảo Chương 3 (Phần Đồ thị, A*/Dijkstra, Dual-Stack & Chứng minh Toán học Big-O tương ứng).
+• Tổng hợp, rà soát và định dạng toàn bộ file Báo cáo cuối cùng.
+	25%
+	DƯƠNG
+(Thành viên)
+	• Tối ưu hóa `Queue`: Chuyển từ `pop(0)` mảng sang Danh sách liên kết đơn (với con trỏ `front`/`rear`) đạt O(1).
+• Hoàn thiện `HashTable` & Xây dựng `Trie` gợi ý mã sân bay/hành khách.
+	• Soạn thảo Chương 2 (Phân tích Nghiệp vụ, DFD & Quy tắc 4 hạng ghế).
+• Soạn thảo Chương 5 (Phần Đặc tả Kỹ thuật Mô-đun Models, Flight Manager & Trích dẫn Snippet Code CTDL tự viết).
+	25%
+	BẢO
+(Thành viên)
+	• Tối ưu `PriorityQueue` Max-Heap phân cấp 4 hạng ghế trong `booking_engine.py`.
+• Sửa lỗi I/O đọc lặp file ở `history_module.py` (`add_booking_to_history`).
+• Tối ưu module Xác thực `user_manager.py`.
+	• Soạn thảo Chương 3 (Phần chứng minh Big-O cho Hash Table, Max-Heap, Merge Sort, Queue & Stack).
+• Soạn thảo Chương 5 (Phần Đặc tả Kỹ thuật Mô-đun Booking Engine, User Manager & History Module).
+	25%
+	TRỌNG
+(Thành viên)
+	• Xây dựng bộ kịch bản Benchmark đo thời gian thực thi (`benchmark_runner.py`) bằng `time.perf_counter()` cho N in {10^2 ... 10^6}.
+• Tối ưu thuật toán `Merge Sort` trong `flight_manager.py`.
+	• Soạn thảo toàn bộ Chương 4 (Thử nghiệm, Đo đạc & Trực quan hóa 4 Biểu đồ Hiệu năng, So sánh Lý thuyết vs Thực nghiệm).
+• Soạn thảo Chương 6 (Kết luận & Hướng phát triển).
+	25%
+	
+
+Kế hoạch Tiến độ Thực hiện (Milestones):
+1. Giai đoạn 1 (Lập trình & Benchmark - 3 ngày): Nam, Dương, Bảo tiến hành sửa lỗi và tối ưu các CTDL/hàm; Trọng lập kịch bản chạy benchmark và xuất dữ liệu đo đạc.
+2. Giai đoạn 2 (Vẽ Đồ thị & Soạn thảo Báo cáo - 3 ngày): Trọng vẽ 4 biểu đồ hiệu năng; Các thành viên soạn thảo nội dung các chương báo cáo được phân công.
+3. Giai đoạn 3 (Tổng hợp & Rà soát - 2 ngày): Nam tổng hợp các phần báo cáo, kiểm tra công thức Big-O, rà soát lại định dạng docx và nộp bài đúng hạn.
+LƯU Ý DÀNH CHO LEADER (NAM):
+Bảng phân công trên đảm bảo sự cân bằng tuyệt đối giữa 4 thành viên. Trọng đảm nhận phần Chương 4 (đồ thị & thử nghiệm) là phần nặng nhất về mặt số liệu, đổi lại Dương và Bảo gánh vác phần lập trình tối ưu CTDL và viết đặc tả chương 2 & 5. Nam vừa làm phần Đồ thị vừa chịu trách nhiệm điều phối và viết Chương 1 & 3. Mọi thành viên đều có đóng góp rõ ràng!
+
+
+
+
+	
+
+
+
+def hello_world():
+
+Trang  /

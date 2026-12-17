@@ -16,6 +16,8 @@ class AirportNetworkModule:
             raise ValueError(f"Invalid origin_id: {origin_id}")
         if not 1 <= destination_id < len(self.adjacency):
             raise ValueError(f"Invalid destination_id: {destination_id}")
+        if origin_id == destination_id:
+            raise ValueError("Self-loop flights are not allowed")
 
         cost = flight["price"]
         duration = flight["flight_time"]
@@ -28,6 +30,29 @@ class AirportNetworkModule:
             "cost": cost,
             "duration": duration,
         })
+
+    def remove_flight(self, origin_id, flight_id):
+        if not isinstance(origin_id, int) or not 1 <= origin_id < len(self.adjacency):
+            raise ValueError(f"Invalid origin_id: {origin_id}")
+
+        linked_list = self.adjacency[origin_id]
+        previous = None
+        current = linked_list.head
+
+        while current:
+            if current.data["flight"]["flight_id"] == flight_id:
+                if previous is None:
+                    linked_list.head = current.next
+                else:
+                    previous.next = current.next
+                if linked_list.tail is current:
+                    linked_list.tail = previous
+                return True
+
+            previous = current
+            current = current.next
+
+        return False
 
     def build(self, flights_head):
         # Reset để gọi build lại không làm trùng cạnh.

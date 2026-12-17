@@ -52,8 +52,14 @@ class BookingEngineModule:
         return booking_request
 
     def select_round_trip(self, out_flight_id, out_seat, in_flight_id, in_seat, username, ticket_class="economy"):
-        req_out = self.select_ticket (out_flight_id, out_seat, username, ticket_class, trip_type="round-trip-outbound")
-        req_in = self.select_ticket (in_flight_id, in_seat, username, ticket_class, trip_type="round-trip-inbound")
+        req_out = self.select_ticket(
+            out_flight_id, username, out_seat,
+            trip_type="round-trip-outbound"
+        )
+        req_in = self.select_ticket(
+            in_flight_id, username, in_seat,
+            trip_type="round-trip-inbound"
+        )
         return req_out, req_in
 
     def add_to_waitlist(self, username, flight_id, ticket_class, quantity):

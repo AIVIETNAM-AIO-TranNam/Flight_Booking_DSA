@@ -515,6 +515,7 @@ def run_demo():
     flight_mgr = FlightManagementModule()
     booking_eng = BookingEngineModule()
     payment_mod = PaymentAndTicketModule()
+    history_mgr = HistoryAndManagementModule()
 
     flight_mgr.load_flights_from_file(history_mgr=history_mgr)
 

@@ -12,6 +12,29 @@ class HistoryAndManagementModule:
         self.tickets_map = HashTable()   
         self._load_from_file()
 
+    def _load_from_file(self):
+        if not os.path.exists(self.filepath):
+            return
+
+        with open(self.filepath, "r", encoding="utf-8", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                if not row:
+                    continue
+                try:
+                    ticket_codes = json.loads(row["ticket_code"])
+                except (json.JSONDecodeError, KeyError) as error:
+                    raise ValueError(
+                        f"Invalid ticket code data in {self.filepath}: {error}"
+                    ) from error
+
+                self._add_record({
+                    "username": row["username"],
+                    "flight_id": row["flight_id"],
+                    "ticket_code": ticket_codes,
+                    "class": row["class"],
+                })
+
     def _add_record(self, record):
         self.history_list.append(record)
 
@@ -22,62 +45,6 @@ class HistoryAndManagementModule:
         code = next(iter(ticket_codes.values()))
         self.tickets_map.insert(code, record)
 
-    def load_flights_from_file(self, filepath=None, history_mgr=None):
-        target_path = filepath or self.filepath
-
-        with open(target_path, "r", encoding="utf-8", newline="") as f:
-            reader = csv.reader(f)
-
-            for row in reader:
-                if not row or row[0] == "flight_id":
-                    continue
-                if len(row) != 7:
-                    raise ValueError(
-                        f"Unexpected flight row with {len(row)} columns: {row}"
-                    )
-
-                flight_id = row[0]
-                base_price = float(row[4])
-                total_seats = int(row[6])
-
-                # Tạo sức chứa gốc của từng hạng từ tổng số ghế.
-                seat_classes = self._build_seat_classes(total_seats, base_price)
-
-                if history_mgr is not None:
-                    sold_by_class = history_mgr.count_tickets_by_class(flight_id)
-
-                    for ticket_class, sold in sold_by_class.items():
-                        remaining = seat_classes[ticket_class]["seats"] - sold
-                        if remaining < 0:
-                            raise ValueError(
-                                f"Booking history exceeds {ticket_class} capacity "
-                                f"for flight {flight_id}."
-                            )
-                        seat_classes[ticket_class]["seats"] = remaining
-
-                    available_seats = sum(
-                        details["seats"] for details in seat_classes.values()
-                    )
-                else:
-                    # Giữ cách tải hiện có cho nơi gọi không truyền lịch sử.
-                    available_seats = int(row[5])
-                    seat_classes = self._build_seat_classes(
-                        available_seats, base_price
-                    )
-
-                flight = {
-                    "flight_id": flight_id,
-                    "origin_id": int(row[1]),
-                    "destination_id": int(row[2]),
-                    "flight_time": int(row[3]),
-                    "price": base_price,
-                    "total_seats": total_seats,
-                    "available_seats": available_seats,
-                    "seat_classes": seat_classes,
-                }
-                self.flights_list.append(flight)
-                self.flights_map.insert(flight_id, flight)
-                
     def add_booking_to_history(
         self, username, flight_id, ticket_code, ticket_class
     ):
